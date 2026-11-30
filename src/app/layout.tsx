@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Inter } from "next/font/google";
+import { Bricolage_Grotesque, Inter, Noto_Sans_Arabic } from "next/font/google";
 import "./globals.css";
 
 // next/font downloads these at build time and serves them from our own domain:
@@ -12,6 +12,14 @@ const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
   weight: ["500", "700", "800"],
   display: "swap",
+});
+// Arabic cover letters (from the design). Not preloaded: only the letter page uses it.
+const notoArabic = Noto_Sans_Arabic({
+  variable: "--font-noto-arabic",
+  subsets: ["arabic"],
+  weight: ["400", "600"],
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -27,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${bricolage.variable} h-full antialiased`}
+      className={`${inter.variable} ${bricolage.variable} ${notoArabic.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />

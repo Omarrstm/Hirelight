@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { analyseMatch, saveMatch, type BulletPatch } from "@/app/dashboard/match/actions";
 import type { DroppedBullet, MatchView, PickableJob } from "@/lib/match/schema";
@@ -112,6 +113,14 @@ export function MatchWorkspace({ jobs, selectedJobId, initialPost, initialView, 
           </h1>
         </div>
         <div className="flex flex-wrap gap-2.5">
+          {view?.jobId && (
+            <Link
+              href={`/dashboard/letter?job=${view.jobId}`}
+              className="flex min-h-12 items-center rounded-[14px] border border-line bg-surface px-5 text-[15px] font-semibold text-ink hover:bg-tint"
+            >
+              Write cover letter →
+            </Link>
+          )}
           {view && !view.jobId && (
             <button
               type="button"

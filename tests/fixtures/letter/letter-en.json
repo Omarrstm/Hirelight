@@ -1,0 +1,10 @@
+{
+  "greeting": "Dear Rota Freight hiring team,",
+  "paragraphs": [
+    "I'm applying for the Senior Backend Engineer (Go) role. Over the last few years I have built and run backend systems in Go, PostgreSQL and Kafka, most recently as Senior Backend Engineer at Kervan Logistics.",
+    "At Kervan Logistics I led the migration of our shipment-tracking monolith to Go microservices, which cut deploy time from 40 minutes to 6 minutes. I also brought p95 latency down from 820ms to 140ms by redesigning the cache layer, and I mentored 3 junior engineers along the way.",
+    "Before that, at Pazar Labs, I built the order and payments API in Go and PostgreSQL and introduced Kafka for event streaming between 5 services. I have also run these services on AWS for the past 8 years.",
+    "Fast, reliable tracking for a growing volume of parcels is exactly the kind of work I enjoy. I'd love to bring that experience to Rota Freight."
+  ],
+  "sign_off": "Thank you for your time,"
+}

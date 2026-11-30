@@ -1,0 +1,10 @@
+{
+  "greeting": "Merhaba Rota Freight ekibi,",
+  "paragraphs": [
+    "Senior Backend Engineer (Go) pozisyonu için başvuruyorum. Şu anda İzmir'de yaşıyorum ve Kervan Logistics'te Senior Backend Engineer olarak Go, PostgreSQL ve Kafka ile backend sistemleri geliştiriyorum.",
+    "Kervan Logistics'te gönderi takip monolitini Go mikroservislerine taşıma çalışmasını yönettim ve dağıtım süresini 40 dakikadan 6 dakikaya indirdim. Önbellek katmanını yeniden tasarlayarak p95 gecikmesini 820ms'den 140ms'ye düşürdüm ve 3 genç mühendise mentorluk yaptım.",
+    "Pazar Labs'ta Go ve PostgreSQL ile sipariş ve ödeme API'sini geliştirdim. 5 servis arasında olay akışı için Kafka'yı devreye aldım.",
+    "Türkçe ve İngilizce bilmem, Türkiye genelinde çalışan bir ekipte avantaj olacaktır. Bu deneyimi Rota Freight ekibine taşımak isterim."
+  ],
+  "sign_off": "Zaman ayırdığınız için teşekkürler,"
+}

@@ -19,122 +19,22 @@ import {
 // name, tool, company or technology, must already be there. One bad term drops the whole
 // bullet: editing a sentence to remove a word could change what it claims.
 
-// ---------- tokens ----------
+import {
+  COMMON,
+  buildEvidence,
+  buildPostTerms,
+  findUngrounded,
+  flagged,
+  inEvidence,
+  tokens,
+  type Evidence,
+} from "@/lib/truth/terms";
 
-// Words, keeping inner . # + / & ' so "Node.js", "C#", "C++", "CI/CD", "R&D" stay whole.
-const TOKEN_RE = /[\p{L}\p{N}](?:[\p{L}\p{N}.#+/&'’]*[\p{L}\p{N}#+])?/gu;
-const NUMBER_RE = /\d+(?:[.,]\d+)*/g;
-const SENTENCE_END = /[.!?:;•\n]\s*$/;
-
-type Token = { text: string; lower: string; index: number };
-
-function tokens(s: string): Token[] {
-  const out: Token[] = [];
-  for (const m of s.normalize("NFKC").matchAll(TOKEN_RE)) {
-    const text = m[0].replace(/['’]s$/i, ""); // possessive: "Kervan's" -> "Kervan"
-    if (text) out.push({ text, lower: text.toLocaleLowerCase("en"), index: m.index });
-  }
-  return out;
-}
-
-const numbers = (s: string) => [...s.normalize("NFKC").matchAll(NUMBER_RE)].map((m) => m[0].replace(/,/g, ""));
-
-const isCapitalised = (t: string) => /^\p{Lu}/u.test(t);
-/** iOS, PostgreSQL, gRPC, CI/CD, Node.js, C#, AWS, S3 */
-const isOddShaped = (t: string) =>
-  /\p{Ll}\p{Lu}/u.test(t) || /[.#+/&]/.test(t) || /\d/.test(t) || (t.length >= 2 && /^\p{Lu}+$/u.test(t));
-
-// Ordinary words that are often capitalised in job posts (headings, line starts) but are
-// not names. They never count as "a term from the job post".
-const COMMON = new Set(
-  `a an the and or but if of to in on at by for with from as into over under about after before
-  we you our your they their it its this that these those who what which will can may must should
-  is are be been being have has had do does did not no yes all any some more most other such per
-  i me my he she his her them us also only very well new good great strong solid proven excellent
-  requirements requirement responsibilities responsibility qualifications skills skill experience
-  experienced nice plus bonus preferred required ideally role job team teams company candidate
-  candidates position work working year years month months day days knowledge understanding ability
-  build built building lead led leading manage managed managing develop developed developing
-  design designed designing deliver delivered delivering ship shipped shipping own owned owning
-  drive drove driving improve improved improving reduce reduced reducing increase increased
-  create created creating implement implemented implementing maintain maintained maintaining
-  support supported supporting collaborate collaborated collaborating partner partnered mentor
-  mentored mentoring introduce introduced launch launched optimise optimised optimize optimized
-  migrate migrated migrating write wrote writing test tested testing review reviewed using use used
-  about us apply benefits salary remote hybrid office full time part contract location`
-    .split(/\s+/)
-    .filter(Boolean),
-);
-
-// ---------- evidence ----------
-
-export type Evidence = { words: Set<string>; numbers: Set<string> };
-
-export function buildEvidence(parts: (string | null | undefined)[]): Evidence {
-  const words = new Set<string>();
-  const nums = new Set<string>();
-  for (const p of parts) {
-    if (!p) continue;
-    for (const t of tokens(p)) {
-      words.add(t.lower);
-      // "CI/CD" also grounds "CI" and "CD"; "Node.js" grounds "Node"
-      for (const part of t.lower.split(/[./&]/)) if (part) words.add(part);
-    }
-    for (const n of numbers(p)) nums.add(n);
-  }
-  return { words, numbers: nums };
-}
-
-function inEvidence(lower: string, ev: Evidence): boolean {
-  if (ev.words.has(lower)) return true;
-  // plural tolerance: "APIs" <-> "API"
-  if (lower.endsWith("s") && ev.words.has(lower.slice(0, -1))) return true;
-  if (ev.words.has(`${lower}s`)) return true;
-  // "CI/CD" is fine when both halves are there
-  const parts = lower.split(/[/&]/).filter(Boolean);
-  return parts.length > 1 && parts.every((p) => ev.words.has(p));
-}
+export { buildEvidence, buildPostTerms, findUngrounded, type Evidence, type PostTerms, type TermCheck } from "@/lib/truth/terms";
 
 export function experienceEvidence(exp: MatchExperience, skills: string[]): Evidence {
   return buildEvidence([exp.role, exp.company, exp.period, ...exp.bullets, ...skills]);
 }
-
-/** Words that come from the job post: its names/tools, and every word of the missing skills. */
-export type PostTerms = Set<string>;
-
-export function buildPostTerms(postText: string, missingSkills: string[]): PostTerms {
-  const out = new Set<string>();
-  for (const t of tokens(postText)) {
-    if ((isCapitalised(t.text) || isOddShaped(t.text)) && !COMMON.has(t.lower) && !/^\d+$/.test(t.text)) out.add(t.lower);
-  }
-  for (const skill of missingSkills) {
-    for (const t of tokens(skill)) if (t.lower.length >= 2 && !COMMON.has(t.lower)) out.add(t.lower);
-  }
-  return out;
-}
-
-// ---------- the check for one sentence ----------
-
-export type TermCheck = { numbers: string[]; terms: string[]; postTerms: string[] };
-
-/** Every number / name-like word / job-post word in `text` that the evidence doesn't contain. */
-export function findUngrounded(text: string, ev: Evidence, postTerms: PostTerms): TermCheck {
-  const badNumbers = [...new Set(numbers(text).filter((n) => !ev.numbers.has(n)))];
-  const terms: string[] = [];
-  const fromPost: string[] = [];
-  for (const t of tokens(text)) {
-    if (t.text === "I" || /^\d+(?:[.,]\d+)*$/.test(t.text)) continue; // pure numbers: checked above
-    const before = text.slice(0, t.index);
-    const sentenceStart = before.trim() === "" || SENTENCE_END.test(before);
-    const isPostTerm = postTerms.has(t.lower);
-    const risky = isPostTerm || isOddShaped(t.text) || (isCapitalised(t.text) && !sentenceStart);
-    if (!risky || inEvidence(t.lower, ev)) continue;
-    (isPostTerm ? fromPost : terms).push(t.text);
-  }
-  return { numbers: badNumbers, terms: [...new Set(terms)], postTerms: [...new Set(fromPost)] };
-}
-
-const flagged = (c: TermCheck) => [...c.numbers, ...c.postTerms, ...c.terms];
 
 // ---------- the whole reply ----------
 

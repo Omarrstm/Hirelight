@@ -13,7 +13,7 @@ async function signOut() {
 const NAV = [
   { id: "profile", label: "Profile", href: "/dashboard/profile" },
   { id: "match", label: "Job match", href: "/dashboard/match" },
-  { id: "letter", label: "Cover letter", href: null },
+  { id: "letter", label: "Cover letter", href: "/dashboard/letter" },
   { id: "tracker", label: "Tracker", href: "/dashboard/tracker" },
 ] as const;
 
@@ -29,26 +29,20 @@ export function AppHeader({ active, initial }: { active: (typeof NAV)[number]["i
         Hirelight
       </Link>
       <nav aria-label="Main" className="flex flex-wrap gap-1 text-sm font-medium">
-        {NAV.map((item) =>
-          item.href ? (
-            <Link
-              key={item.id}
-              href={item.href}
-              aria-current={item.id === active ? "page" : undefined}
-              className={
-                item.id === active
-                  ? "rounded-xl bg-tint px-4 py-3 font-semibold text-tint-fg"
-                  : "rounded-xl px-4 py-3 text-muted hover:bg-tint-soft"
-              }
-            >
-              {item.label}
-            </Link>
-          ) : (
-            <span key={item.id} aria-disabled="true" title="Coming soon" className="cursor-default rounded-xl px-4 py-3 text-faint">
-              {item.label}
-            </span>
-          ),
-        )}
+        {NAV.map((item) => (
+          <Link
+            key={item.id}
+            href={item.href}
+            aria-current={item.id === active ? "page" : undefined}
+            className={
+              item.id === active
+                ? "rounded-xl bg-tint px-4 py-3 font-semibold text-tint-fg"
+                : "rounded-xl px-4 py-3 text-muted hover:bg-tint-soft"
+            }
+          >
+            {item.label}
+          </Link>
+        ))}
       </nav>
       <div className="ml-auto flex items-center gap-3">
         <ThemeToggle />

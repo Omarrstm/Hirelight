@@ -18,3 +18,6 @@ export const CV_MODEL: ModelId = "claude-opus-5-5";
 
 /** Job match + tailored bullets (Task 3). Switch the match model here. */
 export const MATCH_MODEL: ModelId = "claude-sonnet-5-5";
+
+/** Cover letters (Task 4). Switch the letter model here. */
+export const LETTER_MODEL: ModelId = "claude-sonnet-5-5";

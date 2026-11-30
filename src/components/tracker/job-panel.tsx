@@ -160,9 +160,14 @@ function PanelBody({ job, now, onClose, onSaved, onDeleted }: Props & { job: Tra
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-muted">Match score</span>
-            <Link href={`/dashboard/match?job=${job.id}`} className="rounded-lg px-2 py-1.5 text-sm font-semibold text-accent-text hover:bg-tint">
-              {job.match_score == null ? "Analyse match →" : "View match →"}
-            </Link>
+            <span className="flex flex-wrap gap-1">
+              <Link href={`/dashboard/match?job=${job.id}`} className="rounded-lg px-2 py-1.5 text-sm font-semibold text-accent-text hover:bg-tint">
+                {job.match_score == null ? "Analyse match →" : "View match →"}
+              </Link>
+              <Link href={`/dashboard/letter?job=${job.id}`} className="rounded-lg px-2 py-1.5 text-sm font-semibold text-accent-text hover:bg-tint">
+                Cover letter →
+              </Link>
+            </span>
           </div>
           {job.match_score == null ? (
             <p className="text-sm text-faint">No match score yet.</p>
