@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hirelight — tracker</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3F1FA}
+.hl{--page:#F3F1FA;--surface:#FFFFFF;--sunken:#FAF9FE;--ink:#14122B;--body:#2B2845;--muted:#4B4867;--faint:#6B6886;--line:var(--line);--dash:#C9BFFB;--tint:#ECE8FF;--tint-soft:#F6F3FF;--tint-fg:#3420B0;--accent-text:#6A3FF0;--deep:#14122B;--amber-bg:#FFF0D6;--amber-fg:#7A4700;--green-bg:#E3F5EB;--green-fg:#1F7A4D;--col-saved:#E9E6F4;--col-applied:#E6E0FF;--col-offer:#E3F5EB;--col-rejected:#F7E6E8;--offer-line:#B9E2CB;--offer-fg:#1F6B44}
+.hl.hl-dark{--page:#0E0C1F;--surface:#1A1733;--sunken:#141129;--ink:#F1EEFF;--body:#DDD9F0;--muted:#B5B0D0;--faint:#9C97B8;--line:#34305A;--dash:#4A4290;--tint:#2E2766;--tint-soft:#231E4D;--tint-fg:#CBC0FF;--accent-text:#A592FF;--deep:#2A2456;--amber-bg:#3D2E12;--amber-fg:#FFCF7A;--green-bg:#123A27;--green-fg:#7FE0AE;--col-saved:#171430;--col-applied:#1D1840;--col-offer:#10281D;--col-rejected:#2A1418;--offer-line:#2D6B4A;--offer-fg:#7FE0AE}
+.hl,.hl *{transition:background-color .2s,color .2s,border-color .2s}
+a{color:#4A2FE0;text-decoration:none}a:hover{color:#3420B0}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="min-height: 100vh; box-sizing: border-box; padding: 20px 28px 56px; background: var(--page); font-family: Inter, system-ui, sans-serif; color: var(--ink)">
+<div style="max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 14px 12px 20px; border-radius: 20px; background: var(--surface); box-shadow: 0 1px 2px rgba(20,18,43,0.05), 0 10px 30px rgba(20,18,43,0.06)">
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: var(--ink); font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 22px; letter-spacing: -0.5px">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14" style="fill: var(--deep)"></circle><circle cx="15" cy="15" r="6.5" fill="#FFB547"></circle><circle cx="15" cy="15" r="10" fill="none" stroke="#FFB547" stroke-opacity="0.35" stroke-width="1.5"></circle></svg>
+      Hirelight
+    </a>
+    <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; font-size: 14px; font-weight: 500">
+      <a href="Main.dc.html" style="padding: 12px 16px; border-radius: 12px; color: var(--muted)">Profile</a>
+      <a href="Match.dc.html" style="padding: 12px 16px; border-radius: 12px; color: var(--muted)">Job match</a>
+      <a href="Letter.dc.html" style="padding: 12px 16px; border-radius: 12px; color: var(--muted)">Cover letter</a>
+      <a href="Tracker.dc.html" style="padding: 12px 16px; border-radius: 12px; background: var(--tint); color: var(--tint-fg); font-weight: 600">Tracker</a>
+    </nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+      <button onClick="{{toggleTheme}}" aria-label="{{themeLabel}}" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0">
+        <sc-if value="{{isDark}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFB547" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></sc-if>
+        <sc-if value="{{isLight}}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg></sc-if>
+      </button>
+      <div style="display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 999px; background: var(--page); font-size: 12px; color: var(--muted)">
+        <span>AI budget</span>
+        <span style="width: 64px; height: 6px; border-radius: 3px; background: var(--line); display: block"><span style="width: 32%; height: 6px; border-radius: 3px; background: var(--deep); display: block"></span></span>
+        <span style="font-weight: 600; color: var(--ink)">[$X]/[$LIMIT]</span>
+      </div>
+      <div aria-label="Omar" style="width: 40px; height: 40px; border-radius: 20px; background: var(--deep); color: #FFB547; display: flex; align-items: center; justify-content: center; font-weight: 700">O</div>
+    </div>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 8px 4px 0">
+    <div>
+      <div style="font-size: 13px; font-weight: 600; color: var(--accent-text); letter-spacing: 0.4px; text-transform: uppercase">Step 4 · Tracker · sample data</div>
+      <h1 style="margin: 8px 0 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 52px; line-height: 1.02; letter-spacing: -1.6px; font-weight: 800">Every application,<br><span style="color: var(--accent-text)">one glance.</span></h1>
+    </div>
+    <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center">
+      <div style="padding: 12px 18px; border-radius: 16px; background: var(--surface); display: flex; flex-direction: column"><span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 26px; font-weight: 800">6</span><span style="font-size: 12px; color: var(--muted)">active</span></div>
+      <div style="padding: 12px 18px; border-radius: 16px; background: var(--deep); color: #FFFFFF; display: flex; flex-direction: column"><span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 26px; font-weight: 800; color: #FFB547">1</span><span style="font-size: 12px; color: #C9C4E0">interview</span></div>
+      <button style="min-height: 48px; padding: 0 24px; border: 0; border-radius: 14px; background: #6A3FF0; color: #FFFFFF; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer">+ Add job</button>
+    </div>
+  </div>
+
+  <div style="overflow-x: auto; padding-bottom: 8px">
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; min-width: 1180px">
+      <sc-for list="{{cols}}" as="col" hint-placeholder-count="5">
+        <section style="display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 22px; background: {{col.bg}}; min-height: 560px">
+          <div style="display: flex; align-items: center; gap: 10px; padding: 6px 6px 4px">
+            <span style="width: 10px; height: 10px; border-radius: 5px; background: {{col.dot}}"></span>
+            <h2 style="margin: 0; font-size: 15px; font-weight: 600; color: {{col.fg}}">{{col.name}}</h2>
+            <span style="margin-left: auto; min-width: 24px; height: 24px; border-radius: 12px; background: {{col.countBg}}; color: {{col.fg}}; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{col.count}}</span>
+          </div>
+          <sc-for list="{{col.cards}}" as="c" hint-placeholder-count="2">
+            <article style="padding: 16px; border-radius: 16px; background: var(--surface); box-shadow: 0 1px 2px rgba(20,18,43,0.06), 0 6px 16px rgba(20,18,43,0.05); display: flex; flex-direction: column; gap: 12px; cursor: grab">
+              <div style="display: flex; align-items: center; gap: 10px">
+                <span style="width: 36px; height: 36px; border-radius: 11px; background: {{c.tile}}; color: {{c.tileFg}}; display: flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 16px; flex: 0 0 36px">{{c.initial}}</span>
+                <div style="min-width: 0">
+                  <div style="font-weight: 600; font-size: 14px">{{c.role}}</div>
+                  <div style="font-size: 12px; color: var(--muted)">{{c.company}}</div>
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px">
+                <span style="flex: 1; height: 6px; border-radius: 3px; background: var(--tint); display: block"><span style="width: {{c.score}}; height: 6px; border-radius: 3px; background: #6A3FF0; display: block"></span></span>
+                <span style="font-size: 12px; font-weight: 600; color: var(--tint-fg)">{{c.score}}</span>
+              </div>
+              <div style="font-size: 12px; color: var(--muted)">{{c.when}}</div>
+            </article>
+          </sc-for>
+          <sc-if value="{{col.empty}}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 24px 12px; border-radius: 16px; border: 1.5px dashed var(--offer-line); text-align: center; font-size: 13px; color: var(--offer-fg)">Your first offer lands here</div>
+          </sc-if>
+        </section>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1120}}'>
+class Component extends DCLogic {
+  themeVals() {
+    let dark = this.state ? this.state.dark : undefined;
+    if (dark === undefined) dark = this.props.dark;
+    if (dark === undefined) { dark = false; try { dark = localStorage.getItem('hl-theme') === 'dark'; } catch (e) {} }
+    return {
+      themeClass: dark ? 'hl hl-dark' : 'hl', isDark: dark, isLight: !dark,
+      themeLabel: dark ? 'Switch to light mode' : 'Switch to dark mode',
+      toggleTheme: () => { const next = !dark; try { localStorage.setItem('hl-theme', next ? 'dark' : 'light'); } catch (e) {} this.setState({ dark: next }); }
+    };
+  }
+  renderVals() {
+    const tiles = [['#FFB547','#14122B'],['var(--deep)','#FFB547'],['var(--tint)','var(--tint-fg)'],['#6A3FF0','#FFFFFF']];
+    const raw = [
+      { name: 'Saved', dot: '#8A86A6', bg: 'var(--col-saved)', fg: 'var(--ink)', countBg: 'var(--surface)', cards: [
+        ['Mobile Developer', 'Lumen Labs', '72%', 'Saved 2 days ago'],
+        ['React Native Engineer', 'Kite Health', '81%', 'Saved today'] ] },
+      { name: 'Applied', dot: '#6A3FF0', bg: 'var(--col-applied)', fg: 'var(--ink)', countBg: 'var(--surface)', cards: [
+        ['Full-stack Developer', 'Orbit Pay', '68%', 'Applied 5 days ago'],
+        ['Junior Mobile Dev', 'Fernway', '77%', 'Applied 1 week ago'] ] },
+      { name: 'Interview', dot: '#FFB547', bg: 'var(--deep)', fg: '#FFFFFF', countBg: '#3A3470', cards: [
+        ['Frontend Engineer', 'Northgate', '74%', 'Interview · Tuesday'] ] },
+      { name: 'Offer', dot: '#1F9A5C', bg: 'var(--col-offer)', fg: 'var(--ink)', countBg: 'var(--surface)', cards: [] },
+      { name: 'Rejected', dot: '#C2414B', bg: 'var(--col-rejected)', fg: 'var(--ink)', countBg: 'var(--surface)', cards: [
+        ['iOS Developer', 'Bluepine', '49%', 'Closed'] ] }
+    ];
+    let k = 0;
+    const cols = raw.map((c) => ({
+      ...c, count: String(c.cards.length), empty: c.cards.length === 0,
+      cards: c.cards.map(([role, company, score, when]) => {
+        const t = tiles[k++ % tiles.length];
+        return { role, company, score, when, initial: company[0], tile: t[0], tileFg: t[1] };
+      })
+    }));
+    return { ...this.themeVals(), cols };
+  }
+}
+</script>
+</body>
+</html>

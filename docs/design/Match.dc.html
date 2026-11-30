@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hirelight — job match</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3F1FA}
+.hl{--page:#F3F1FA;--surface:#FFFFFF;--sunken:#FAF9FE;--ink:#14122B;--body:#2B2845;--muted:#4B4867;--faint:#6B6886;--line:var(--line);--dash:#C9BFFB;--tint:#ECE8FF;--tint-soft:#F6F3FF;--tint-fg:#3420B0;--accent-text:#6A3FF0;--deep:#14122B;--amber-bg:#FFF0D6;--amber-fg:#7A4700;--green-bg:#E3F5EB;--green-fg:#1F7A4D;--col-saved:#E9E6F4;--col-applied:#E6E0FF;--col-offer:#E3F5EB;--col-rejected:#F7E6E8;--offer-line:#B9E2CB;--offer-fg:#1F6B44}
+.hl.hl-dark{--page:#0E0C1F;--surface:#1A1733;--sunken:#141129;--ink:#F1EEFF;--body:#DDD9F0;--muted:#B5B0D0;--faint:#9C97B8;--line:#34305A;--dash:#4A4290;--tint:#2E2766;--tint-soft:#231E4D;--tint-fg:#CBC0FF;--accent-text:#A592FF;--deep:#2A2456;--amber-bg:#3D2E12;--amber-fg:#FFCF7A;--green-bg:#123A27;--green-fg:#7FE0AE;--col-saved:#171430;--col-applied:#1D1840;--col-offer:#10281D;--col-rejected:#2A1418;--offer-line:#2D6B4A;--offer-fg:#7FE0AE}
+.hl,.hl *{transition:background-color .2s,color .2s,border-color .2s}
+a{color:#4A2FE0;text-decoration:none}a:hover{color:#3420B0}
+textarea{font:inherit}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="min-height: 100vh; box-sizing: border-box; padding: 20px 28px 56px; background: var(--page); font-family: Inter, system-ui, sans-serif; color: var(--ink)">
+<div style="max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 14px 12px 20px; border-radius: 20px; background: var(--surface); box-shadow: 0 1px 2px rgba(20,18,43,0.05), 0 10px 30px rgba(20,18,43,0.06)">
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: var(--ink); font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 22px; letter-spacing: -0.5px">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14" style="fill: var(--deep)"></circle><circle cx="15" cy="15" r="6.5" fill="#FFB547"></circle><circle cx="15" cy="15" r="10" fill="none" stroke="#FFB547" stroke-opacity="0.35" stroke-width="1.5"></circle></svg>
+      Hirelight
+    </a>
+    <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; font-size: 14px; font-weight: 500">
+      <a href="Main.dc.html" style="padding: 12px 16px; border-radius: 12px; color: var(--muted)">Profile</a>
+      <a href="Match.dc.html" style="padding: 12px 16px; border-radius: 12px; background: var(--tint); color: var(--tint-fg); font-weight: 600">Job match</a>
+      <a href="Letter.dc.html" style="padding: 12px 16px; border-radius: 12px; color: var(--muted)">Cover letter</a>
+      <a href="Tracker.dc.html" style="padding: 12px 16px; border-radius: 12px; color: var(--muted)">Tracker</a>
+    </nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+      <button onClick="{{toggleTheme}}" aria-label="{{themeLabel}}" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0">
+        <sc-if value="{{isDark}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFB547" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></sc-if>
+        <sc-if value="{{isLight}}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg></sc-if>
+      </button>
+      <div style="display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 999px; background: var(--page); font-size: 12px; color: var(--muted)">
+        <span>AI budget</span>
+        <span style="width: 64px; height: 6px; border-radius: 3px; background: var(--line); display: block"><span style="width: 32%; height: 6px; border-radius: 3px; background: var(--deep); display: block"></span></span>
+        <span style="font-weight: 600; color: var(--ink)">[$X]/[$LIMIT]</span>
+      </div>
+      <div aria-label="Omar" style="width: 40px; height: 40px; border-radius: 20px; background: var(--deep); color: #FFB547; display: flex; align-items: center; justify-content: center; font-weight: 700">O</div>
+    </div>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 8px 4px 0">
+    <div>
+      <div style="font-size: 13px; font-weight: 600; color: var(--accent-text); letter-spacing: 0.4px; text-transform: uppercase">Step 2 · Job match</div>
+      <h1 style="margin: 8px 0 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 52px; line-height: 1.02; letter-spacing: -1.6px; font-weight: 800">See how you fit,<br><span style="color: var(--accent-text)">before you apply.</span></h1>
+    </div>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap">
+      <button style="min-height: 48px; padding: 0 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font: inherit; font-weight: 600; font-size: 15px; cursor: pointer">Save to tracker</button>
+      <button style="min-height: 48px; padding: 0 24px; border: 0; border-radius: 14px; background: var(--deep); color: #FFFFFF; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; box-shadow: 0 8px 20px rgba(20,18,43,0.18)">Export tailored CV</button>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch">
+    <section style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 16px; padding: 24px; border-radius: 24px; background: var(--surface); box-shadow: 0 1px 2px rgba(20,18,43,0.05), 0 10px 30px rgba(20,18,43,0.05)">
+      <div style="display: flex; align-items: center; gap: 14px">
+        <div style="width: 52px; height: 52px; border-radius: 16px; background: #FFB547; color: var(--ink); display: flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 22px">C</div>
+        <div>
+          <div style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.3px">Mobile Developer</div>
+          <div style="font-size: 14px; color: var(--muted)">[COMPANY] · [LOCATION] · Full-time</div>
+        </div>
+      </div>
+      <label for="jobpost" style="font-size: 12px; font-weight: 600; color: var(--muted)">Job post</label>
+      <textarea id="jobpost" rows="9" style="box-sizing: border-box; width: 100%; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--sunken); font-size: 13px; line-height: 1.6; color: var(--body); resize: vertical">We’re looking for a React Native developer to build features for our consumer app.
+
+Requirements
+• 2+ years React Native / Expo
+• TypeScript · REST or GraphQL APIs
+• Push notifications
+• Automated testing (Jest, Detox)
+• CI/CD for app store releases</textarea>
+      <button style="min-height: 48px; border: 0; border-radius: 14px; background: #6A3FF0; color: #FFFFFF; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer">Analyse match</button>
+    </section>
+
+    <section style="flex: 1.3 1 440px; min-width: 0; padding: 32px; border-radius: 24px; background: var(--deep); color: #FFFFFF; display: flex; flex-wrap: wrap; gap: 32px; align-items: center">
+      <div style="position: relative; width: 200px; height: 200px; flex: 0 0 200px">
+        <svg width="200" height="200" viewBox="0 0 200 200" role="img" aria-label="Match score 72 percent">
+          <circle cx="100" cy="100" r="84" fill="none" stroke="#2C2950" stroke-width="16"></circle>
+          <circle cx="100" cy="100" r="84" fill="none" stroke="#FFB547" stroke-width="16" stroke-linecap="round" stroke-dasharray="380 528" transform="rotate(-90 100 100)"></circle>
+          <circle cx="100" cy="100" r="62" fill="#1D1A3D"></circle>
+        </svg>
+        <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 52px; font-weight: 800; letter-spacing: -2px; line-height: 1">72<span style="font-size: 26px">%</span></span>
+          <span style="font-size: 12px; color: #C9C4E0; margin-top: 4px">Strong fit</span>
+        </div>
+      </div>
+      <div style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 22px">
+        <div>
+          <div style="font-size: 12px; font-weight: 600; color: #C9C4E0; letter-spacing: 0.4px; text-transform: uppercase; margin-bottom: 10px">You have · 4</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; font-weight: 500">
+            <span style="padding: 8px 12px; border-radius: 999px; background: #2C2950">✓ React Native / Expo</span>
+            <span style="padding: 8px 12px; border-radius: 999px; background: #2C2950">✓ TypeScript</span>
+            <span style="padding: 8px 12px; border-radius: 999px; background: #2C2950">✓ APIs</span>
+            <span style="padding: 8px 12px; border-radius: 999px; background: #2C2950">✓ Push notifications</span>
+          </div>
+        </div>
+        <div>
+          <div style="font-size: 12px; font-weight: 600; color: #FFB547; letter-spacing: 0.4px; text-transform: uppercase; margin-bottom: 10px">Gaps · 2 — never faked</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; font-weight: 500">
+            <span style="padding: 7px 12px; border-radius: 999px; border: 1.5px solid #FFB547; color: #FFD596">Automated testing</span>
+            <span style="padding: 7px 12px; border-radius: 999px; border: 1.5px solid #FFB547; color: #FFD596">CI/CD releases</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section style="padding: 28px; border-radius: 24px; background: var(--surface); box-shadow: 0 1px 2px rgba(20,18,43,0.05), 0 10px 30px rgba(20,18,43,0.05); display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px">
+      <h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 24px; letter-spacing: -0.4px">Tailored bullets</h2>
+      <span style="padding: 6px 12px; border-radius: 999px; background: var(--green-bg); color: var(--green-fg); font-size: 12px; font-weight: 600">Reworded from your profile only</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+      <article style="padding: 20px; border-radius: 18px; background: var(--sunken); border: 1px solid var(--tint); display: flex; flex-direction: column; gap: 12px">
+        <div style="font-size: 13px; color: var(--faint); text-decoration: line-through">Built a party &amp; events mobile app with Expo / React Native</div>
+        <div style="font-size: 16px; line-height: 1.5; font-weight: 500">Built and shipped a consumer events app in React Native (Expo) and TypeScript, from first screen to release</div>
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto">
+          <span style="font-size: 12px; color: var(--tint-fg); font-weight: 600">↳ From: VYBE · bullet 1</span>
+          <div style="display: flex; gap: 8px"><button style="min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font: inherit; font-size: 13px; cursor: pointer">Edit</button><button style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--deep); color: #FFFFFF; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Use this</button></div>
+        </div>
+      </article>
+      <article style="padding: 20px; border-radius: 18px; background: var(--sunken); border: 1px solid var(--tint); display: flex; flex-direction: column; gap: 12px">
+        <div style="font-size: 13px; color: var(--faint); text-decoration: line-through">Shipped push notifications and English / Turkish localisation</div>
+        <div style="font-size: 16px; line-height: 1.5; font-weight: 500">Implemented push notifications and English / Turkish localisation for a production mobile app</div>
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto">
+          <span style="font-size: 12px; color: var(--tint-fg); font-weight: 600">↳ From: VYBE · bullet 3</span>
+          <div style="display: flex; gap: 8px"><button style="min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font: inherit; font-size: 13px; cursor: pointer">Edit</button><button style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--deep); color: #FFFFFF; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Use this</button></div>
+        </div>
+      </article>
+    </div>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1120}}'>
+class Component extends DCLogic {
+  themeVals() {
+    let dark = this.state ? this.state.dark : undefined;
+    if (dark === undefined) dark = this.props.dark;
+    if (dark === undefined) { dark = false; try { dark = localStorage.getItem('hl-theme') === 'dark'; } catch (e) {} }
+    return {
+      themeClass: dark ? 'hl hl-dark' : 'hl', isDark: dark, isLight: !dark,
+      themeLabel: dark ? 'Switch to light mode' : 'Switch to dark mode',
+      toggleTheme: () => { const next = !dark; try { localStorage.setItem('hl-theme', next ? 'dark' : 'light'); } catch (e) {} this.setState({ dark: next }); }
+    };
+  }
+  renderVals() { return this.themeVals(); }
+}
+</script>
+</body>
+</html>

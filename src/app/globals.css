@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+/* `dark:` follows the same rule as the tokens: the toggle's data-theme wins, else the OS. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
+
+/* ---------- Theme tokens ----------
+   Light is the default. Dark applies when the OS prefers it (unless the user
+   forced light) or when <html data-theme="dark"> is set by the toggle. */
+:root {
+  --page: #f3f1fa;
+  --surface: #ffffff;
+  --sunken: #faf9fe;
+  --ink: #14122b;
+  --body: #2b2845;
+  --muted: #4b4867;
+  --line: #dcd8ec;
+  --tint: #ece8ff;
+  --tint-fg: #3420b0;
+  --accent: #6a3ff0;
+  --accent-text: #6a3ff0;
+  --amber: #ffb547;
+  --deep: #14122b;
+  --faint: #6b6886;
+  --dash: #c9bffb;
+  --tint-soft: #f6f3ff;
+  --amber-bg: #fff0d6;
+  --amber-fg: #7a4700;
+  --green-bg: #e3f5eb;
+  --green-fg: #1f7a4d;
+  --danger-bg: #fbe9eb;
+  --danger-fg: #a1263a;
+  --col-saved: #e9e6f4;
+  --col-applied: #e6e0ff;
+  --col-offer: #e3f5eb;
+  --col-rejected: #f7e6e8;
+  --offer-line: #b9e2cb;
+  --offer-fg: #1f6b44;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #0e0c1f;
+    --surface: #1a1733;
+    --sunken: #141129;
+    --ink: #f1eeff;
+    --body: #ddd9f0;
+    --muted: #b5b0d0;
+    --line: #34305a;
+    --tint: #2e2766;
+    --tint-fg: #cbc0ff;
+    --accent-text: #a592ff;
+    --deep: #2a2456;
+    --faint: #9c97b8;
+    --dash: #4a4290;
+    --tint-soft: #231e4d;
+    --amber-bg: #3d2e12;
+    --amber-fg: #ffcf7a;
+    --green-bg: #123a27;
+    --green-fg: #7fe0ae;
+    --danger-bg: #3a1419;
+    --danger-fg: #ff9aa8;
+    --col-saved: #171430;
+    --col-applied: #1d1840;
+    --col-offer: #10281d;
+    --col-rejected: #2a1418;
+    --offer-line: #2d6b4a;
+    --offer-fg: #7fe0ae;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --page: #0e0c1f;
+  --surface: #1a1733;
+  --sunken: #141129;
+  --ink: #f1eeff;
+  --body: #ddd9f0;
+  --muted: #b5b0d0;
+  --line: #34305a;
+  --tint: #2e2766;
+  --tint-fg: #cbc0ff;
+  --accent-text: #a592ff;
+  --deep: #2a2456;
+  --faint: #9c97b8;
+  --dash: #4a4290;
+  --tint-soft: #231e4d;
+  --amber-bg: #3d2e12;
+  --amber-fg: #ffcf7a;
+  --green-bg: #123a27;
+  --green-fg: #7fe0ae;
+  --danger-bg: #3a1419;
+  --danger-fg: #ff9aa8;
+  --col-saved: #171430;
+  --col-applied: #1d1840;
+  --col-offer: #10281d;
+  --col-rejected: #2a1418;
+  --offer-line: #2d6b4a;
+  --offer-fg: #7fe0ae;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-faint: var(--faint);
+  --color-dash: var(--dash);
+  --color-tint-soft: var(--tint-soft);
+  --color-amber-bg: var(--amber-bg);
+  --color-amber-fg: var(--amber-fg);
+  --color-green-bg: var(--green-bg);
+  --color-green-fg: var(--green-fg);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-fg: var(--danger-fg);
+  --color-col-saved: var(--col-saved);
+  --color-col-applied: var(--col-applied);
+  --color-col-offer: var(--col-offer);
+  --color-col-rejected: var(--col-rejected);
+  --color-offer-line: var(--offer-line);
+  --color-offer-fg: var(--offer-fg);
+  --font-display: var(--font-bricolage), var(--font-inter), system-ui, sans-serif;
+  --shadow-card: 0 1px 2px rgb(20 18 43 / 0.05), 0 10px 30px rgb(20 18 43 / 0.05);
+  --shadow-bar: 0 1px 2px rgb(20 18 43 / 0.05), 0 10px 30px rgb(20 18 43 / 0.06);
+  --shadow-cta: 0 8px 20px rgb(20 18 43 / 0.18);
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-body: var(--body);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-tint: var(--tint);
+  --color-tint-fg: var(--tint-fg);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-amber: var(--amber);
+  --color-deep: var(--deep);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+}
+
+body {
+  background: var(--page);
+  color: var(--body);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}

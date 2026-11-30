@@ -1,0 +1,38 @@
+{
+  "full_name": "Leyla Demir",
+  "headline": "Backend Engineer",
+  "email": "leyla.demir@example.com",
+  "location": "Izmir, Türkiye",
+  "languages": ["Turkish (native)", "English (C1)", "Arabic (B1)"],
+  "experiences": [
+    {
+      "role": "Senior Backend Engineer",
+      "company": "Kervan Logistics",
+      "start_date": "Mar 2022",
+      "end_date": "Present",
+      "bullets": [
+        "Led the migration of the shipment-tracking monolith to Go microservices, cutting deploy time from 40 minutes to 6 minutes",
+        "Reduced p95 latency from 820ms to 140ms by redesining the cache layer",
+        "Mentored 3 junior engineers"
+      ]
+    },
+    {
+      "role": "Backend Developer",
+      "company": "Pazar Labs",
+      "start_date": "06/2019",
+      "end_date": "02/2022",
+      "bullets": [
+        "Built the order and payments API in Go and PostgreSQL",
+        "Introduced Kafka for event streaming between 5 services"
+      ]
+    },
+    {
+      "role": "Software Engineering Intern",
+      "company": "Ege University IT Office",
+      "start_date": "2018",
+      "end_date": "2018",
+      "bullets": ["Maintained internal Python scripts for student records"]
+    }
+  ],
+  "skills": ["Go", "PostgreSQL", "Kafka", "Docker", "Kubernetes", "gRPC", "TypeScript"]
+}
