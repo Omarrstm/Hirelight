@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useDraggable } from "@dnd-kit/core";
 import { initialOf, relativeDate, tileIndex } from "@/lib/jobs/board";
 import { JOB_STATUSES, STATUS_LABEL, type JobStatus, type TrackerJob } from "@/lib/jobs/schema";
@@ -74,6 +75,16 @@ export function JobCard({ job, now, onOpen, onMove }: Props) {
       <ScoreBar score={job.match_score} />
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-muted">{relativeDate(job.status, job.status_changed_at, now)}</p>
+        <Link
+          href={`/dashboard/match?job=${job.id}`}
+          onPointerDown={stop}
+          onMouseDown={stop}
+          onTouchStart={stop}
+          onKeyDown={stop}
+          className="relative z-10 ml-auto flex min-h-9 items-center rounded-lg px-2 text-xs font-semibold text-accent-text hover:bg-tint focus:outline-2 focus:outline-accent"
+        >
+          Analyse<span className="sr-only"> {job.title}</span>
+        </Link>
         <select
           aria-label={`Status of ${job.title}`}
           data-job-status={job.id}

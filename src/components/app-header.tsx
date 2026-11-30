@@ -12,7 +12,7 @@ async function signOut() {
 
 const NAV = [
   { id: "profile", label: "Profile", href: "/dashboard/profile" },
-  { id: "match", label: "Job match", href: null },
+  { id: "match", label: "Job match", href: "/dashboard/match" },
   { id: "letter", label: "Cover letter", href: null },
   { id: "tracker", label: "Tracker", href: "/dashboard/tracker" },
 ] as const;

@@ -1,14 +1,14 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { CvExtraction } from "@/lib/cv/schema";
+import { CV_MODEL } from "@/lib/ai/models";
+import { costCents, maxCostCents, type TokenUsage } from "@/lib/ai/cost";
 
 // Pure pieces of the CV-extraction call (no network, no secrets) so they can be unit-tested.
 
-// One fixed model, no server-side fallback: every call is billed at these rates, so the
-// reservation below is an exact upper bound.
-export const CV_MODEL = "claude-opus-5-5";
+// One fixed model (models.ts), no server-side fallback: every call is billed at that
+// model's rates, so the reservation below is an exact upper bound.
+export { CV_MODEL };
 export const CV_MAX_OUTPUT_TOKENS = 8000;
-const INPUT_USD_PER_MTOK = 4;
-const OUTPUT_USD_PER_MTOK = 20;
 
 export const CV_SYSTEM_PROMPT = `You extract structured data from a CV. You are a copier, not a writer.
 
@@ -48,30 +48,18 @@ Fields:
 export const buildCvUserMessage = (cvText: string) => `<cv>\n${cvText}\n</cv>`;
 
 // ---------- cost (cents) ----------
-type TokenUsage = Pick<Anthropic.Usage, "input_tokens" | "output_tokens"> &
-  Partial<Pick<Anthropic.Usage, "cache_creation_input_tokens" | "cache_read_input_tokens">>;
-
-const centsFor = (u: TokenUsage) =>
-  ((u.input_tokens + 1.25 * (u.cache_creation_input_tokens ?? 0) + 0.1 * (u.cache_read_input_tokens ?? 0)) *
-    INPUT_USD_PER_MTOK +
-    u.output_tokens * OUTPUT_USD_PER_MTOK) /
-  1e4; // ($/1M tokens) * tokens / 1e6 * 100 cents
-
-const roundUp = (cents: number) => Math.ceil(cents * 10_000) / 10_000; // DB is numeric(12,4)
-
 /**
  * The most this call can cost, reserved before calling Claude. Input is counted
  * pessimistically (3 chars/token + room for the schema and system prompt), output at
  * max_tokens.
  */
 export function estimateMaxCostCents(cvText: string): number {
-  const inputTokens = Math.ceil((CV_SYSTEM_PROMPT.length + cvText.length) / 3) + 1500;
-  return roundUp(centsFor({ input_tokens: inputTokens, output_tokens: CV_MAX_OUTPUT_TOKENS }));
+  return maxCostCents(CV_MODEL, CV_SYSTEM_PROMPT.length + cvText.length, CV_MAX_OUTPUT_TOKENS);
 }
 
 /** Real cost from the response usage. */
 export function actualCostCents(usage: TokenUsage): number {
-  return roundUp(centsFor(usage));
+  return costCents(CV_MODEL, usage);
 }
 
 // ---------- response handling ----------

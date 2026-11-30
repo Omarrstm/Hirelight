@@ -1,0 +1,33 @@
+{
+  "job": { "title": "Senior Backend Engineer (Go)", "company": "Rota Freight" },
+  "match_score": 74,
+  "matched_skills": ["Go", "PostgreSQL", "Kafka", "Docker", "Kubernetes", "gRPC"],
+  "missing_skills": ["AWS", "Terraform", "On-call experience"],
+  "tailored": [
+    {
+      "experience_id": "E1",
+      "original": "Led the migration of the shipment-tracking monolith to Go microservices, cutting deploy time from 40 minutes to 6 minutes",
+      "rewritten": "Led the move from a shipment-tracking monolith to Go microservices, cutting deploy time from 40 minutes to 6 minutes"
+    },
+    {
+      "experience_id": "E1",
+      "original": "Reduced p95 latency from 820ms to 140ms by redesining the cache layer",
+      "rewritten": "Cut p95 latency from 820ms to 140ms by redesigning the cache layer behind shipment tracking"
+    },
+    {
+      "experience_id": "E2",
+      "original": "Built the order and payments API in Go and PostgreSQL",
+      "rewritten": "Designed and built the order and payments API in Go and PostgreSQL"
+    },
+    {
+      "experience_id": "E2",
+      "original": "Introduced Kafka for event streaming between 5 services",
+      "rewritten": "Introduced Kafka event streaming between 5 Go services"
+    },
+    {
+      "experience_id": "E1",
+      "original": "Mentored 3 junior engineers",
+      "rewritten": "Mentored 3 junior engineers running AWS-hosted Go services"
+    }
+  ]
+}

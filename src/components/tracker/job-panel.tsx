@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { deleteJob, updateJob } from "@/app/dashboard/tracker/actions";
 import { relativeDate } from "@/lib/jobs/board";
@@ -157,7 +158,12 @@ function PanelBody({ job, now, onClose, onSaved, onDeleted }: Props & { job: Tra
           />
         </label>
         <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-semibold text-muted">Match score</span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-muted">Match score</span>
+            <Link href={`/dashboard/match?job=${job.id}`} className="rounded-lg px-2 py-1.5 text-sm font-semibold text-accent-text hover:bg-tint">
+              {job.match_score == null ? "Analyse match →" : "View match →"}
+            </Link>
+          </div>
           {job.match_score == null ? (
             <p className="text-sm text-faint">No match score yet.</p>
           ) : (

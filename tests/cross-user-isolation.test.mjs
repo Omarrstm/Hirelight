@@ -27,6 +27,11 @@ const a = {};
 
 const mustFail = (res, what) =>
   assert.ok(res.error, `${what} should have been rejected, got data: ${JSON.stringify(res.data)}`);
+// Rejected BY RLS (42501), not by some other constraint: the payload is otherwise valid.
+const mustBeDeniedByRls = (res, what) => {
+  mustFail(res, what);
+  assert.equal(res.error.code, "42501", `${what} failed for the wrong reason: ${res.error.code} ${res.error.message}`);
+};
 // RLS hides rows instead of erroring on select/update/delete: expect no rows back.
 const mustSeeNothing = (res, what) => {
   assert.ok(!res.data || res.data.length === 0, `${what} leaked: ${JSON.stringify(res.data)}`);
@@ -96,6 +101,8 @@ before(async () => {
     .insert({
       job_id: a.job.id,
       experience_id: a.experience.id,
+      bullet_index: 1, // 1-based position of `original` in the experience's bullets (0004)
+      position: 0,
       original: "Built the billing service",
       rewritten: "Built the billing service used by 3 teams",
     })
@@ -238,11 +245,12 @@ test("B cannot insert rows into A's account", async () => {
     "insert skill into A's profile",
   );
   mustFail(await B.db.from("jobs").insert({ user_id: A.id, title: "Injected" }), "insert job for A");
-  mustFail(
+  mustBeDeniedByRls(
     await B.db.from("tailored_bullets").insert({
       job_id: a.job.id,
       experience_id: a.experience.id,
-      original: "x",
+      bullet_index: 1,
+      original: "Built the billing service",
       rewritten: "x",
     }),
     "insert bullet onto A's job",
@@ -266,10 +274,11 @@ test("B cannot attach a tailored bullet to A's experience (even on B's own job)"
     .select()
     .single();
   assert.ifError(bJob.error);
-  mustFail(
+  mustBeDeniedByRls(
     await B.db.from("tailored_bullets").insert({
       job_id: bJob.data.id, // B's own job...
       experience_id: a.experience.id, // ...but A's experience
+      bullet_index: 1,
       original: "Built the billing service",
       rewritten: "Stolen",
     }),
@@ -286,15 +295,16 @@ test("A cannot attach a bullet from A's job to B's experience either", async () 
   const bProf = await B.db.from("profiles").select("id").single();
   const bExp = await B.db
     .from("experiences")
-    .insert({ profile_id: bProf.data.id, role: "B role", company: "B co" })
+    .insert({ profile_id: bProf.data.id, role: "B role", company: "B co", bullets: ["B's own bullet"] })
     .select()
     .single();
   assert.ifError(bExp.error);
-  mustFail(
+  mustBeDeniedByRls(
     await A.db.from("tailored_bullets").insert({
       job_id: a.job.id,
       experience_id: bExp.data.id,
-      original: "x",
+      bullet_index: 1,
+      original: "B's own bullet",
       rewritten: "x",
     }),
     "bullet on A's job pointing at B's experience",

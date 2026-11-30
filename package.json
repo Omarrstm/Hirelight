@@ -10,7 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ai": "node --env-file=.env.local ./node_modules/vitest/vitest.mjs run --mode live",
-    "test:security": "node --env-file=.env.local --test tests/ai-rpc-permissions.test.mjs tests/cross-user-isolation.test.mjs tests/save-profile.test.mjs tests/jobs-tracker.test.mjs",
+    "test:security": "node --env-file=.env.local --test tests/ai-rpc-permissions.test.mjs tests/cross-user-isolation.test.mjs tests/save-profile.test.mjs tests/jobs-tracker.test.mjs tests/match-rls.test.mjs",
     "fixtures:cv": "node scripts/make-cv-fixtures.mjs"
   },
   "dependencies": {
