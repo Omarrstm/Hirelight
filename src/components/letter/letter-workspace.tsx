@@ -14,6 +14,7 @@ import {
 } from "@/lib/letter/schema";
 import { LetterSheet } from "./letter-sheet";
 import { ConfirmReplaceDialog } from "./confirm-replace-dialog";
+import { ExportDialog } from "@/components/export/export-dialog";
 
 type Props = {
   job: { id: string; title: string; company: string | null; hasPost: boolean };
@@ -26,6 +27,15 @@ type Props = {
 
 const keyOf = (lang: LetterLang, tone: LetterTone) => `${lang}:${tone}`;
 
+/** So the letter's date is the user's today, not the server's. */
+function browserTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
 export function LetterWorkspace({ job, letters, initialLang, initialTone, sender, sources }: Props) {
   const [lang, setLang] = useState(initialLang);
   const [tone, setTone] = useState(initialTone);
@@ -33,6 +43,7 @@ export function LetterWorkspace({ job, letters, initialLang, initialTone, sender
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [busy, start] = useTransition();
 
   const letter = byKey.get(keyOf(lang, tone)) ?? null;
@@ -120,9 +131,17 @@ export function LetterWorkspace({ job, letters, initialLang, initialTone, sender
             type="button"
             onClick={copy}
             disabled={!letter || busy}
-            className="min-h-12 rounded-[14px] bg-deep px-6 text-[15px] font-semibold text-white shadow-cta hover:opacity-90 disabled:opacity-60 dark:bg-accent"
+            className="min-h-12 rounded-[14px] border border-line bg-surface px-5 text-[15px] font-semibold text-ink hover:bg-tint disabled:opacity-60"
           >
             {copied ? "Copied ✓" : "Copy letter"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setExportOpen(true)}
+            disabled={!letter || busy}
+            className="min-h-12 rounded-[14px] bg-deep px-6 text-[15px] font-semibold text-white shadow-cta hover:opacity-90 disabled:opacity-60 dark:bg-accent"
+          >
+            Download PDF
           </button>
         </div>
       </div>
@@ -238,6 +257,29 @@ export function LetterWorkspace({ job, letters, initialLang, initialTone, sender
       </div>
 
       <ConfirmReplaceDialog open={confirmOpen} label={label} onConfirm={() => generate(true)} onCancel={() => setConfirmOpen(false)} />
+
+      {letter && (
+        <ExportDialog
+          open={exportOpen}
+          title={`Download ${label} letter`}
+          summary={
+            <p>
+              Your saved letter{letter.edited ? ", with your edits," : ""} as a PDF, with today&apos;s date and the job it&apos;s for.
+              {lang === "ar" && " It's laid out right to left."} Unsaved changes in the editor aren&apos;t included.
+            </p>
+          }
+          warning={
+            letter.warnings.length > 0 ? (
+              <>
+                <strong>Not in your profile:</strong> <span dir="auto">{letter.warnings.join(", ")}</span>. It&apos;s your wording, so
+                it&apos;s kept, but make sure it&apos;s true before you send it.
+              </>
+            ) : null
+          }
+          href={(size) => `/api/export/letter?id=${letter.id}&size=${size}&tz=${encodeURIComponent(browserTimeZone())}`}
+          onClose={() => setExportOpen(false)}
+        />
+      )}
     </>
   );
 }

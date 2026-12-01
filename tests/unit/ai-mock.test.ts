@@ -20,6 +20,15 @@ describe("isAiMockEnabled", () => {
 
   it("is a no-op in production when not set", () => {
     expect(isAiMockEnabled({ NODE_ENV: "production" })).toBe(false);
+    expect(isAiMockEnabled({ NODE_ENV: "production", VERCEL_ENV: "production" })).toBe(false);
+  });
+
+  it("throws in any Vercel deployment, whatever NODE_ENV says", () => {
+    for (const VERCEL_ENV of ["production", "preview"]) {
+      expect(() => isAiMockEnabled({ AI_MOCK: "1", NODE_ENV: "development", VERCEL_ENV })).toThrow(AI_MOCK_PRODUCTION_ERROR);
+    }
+    // `vercel dev` on a laptop reports VERCEL_ENV=development: mock mode is allowed there
+    expect(isAiMockEnabled({ AI_MOCK: "1", NODE_ENV: "development", VERCEL_ENV: "development" })).toBe(true);
   });
 });
 

@@ -96,17 +96,21 @@ export async function loadJobMatch(supabase: Supabase, jobId: string, profile: M
   };
 }
 
+export type ApprovedBullet = { experience_id: string; bullet_index: number; original: string; accepted_text: string };
+
 /**
  * For the tailored-CV export: exactly the text the user approved, nothing else.
- * (accepted_text is cleared by the DB whenever the bullet's text changes.)
+ * (accepted_text is cleared by the DB whenever the bullet's text changes.) `rewritten` is
+ * deliberately NOT selected: unapproved suggestions never reach the export code.
+ * `original` is only used to spot approvals whose profile bullet has changed since.
  */
-export async function loadApprovedBullets(supabase: Supabase, jobId: string) {
+export async function loadApprovedBullets(supabase: Supabase, jobId: string): Promise<ApprovedBullet[]> {
   const { data, error } = await supabase
     .from("tailored_bullets")
-    .select("experience_id, bullet_index, accepted_text")
+    .select("experience_id, bullet_index, original, accepted_text")
     .eq("job_id", jobId)
     .not("accepted_text", "is", null)
     .order("position");
   if (error) throw error;
-  return (data ?? []) as { experience_id: string; bullet_index: number; accepted_text: string }[];
+  return (data ?? []) as ApprovedBullet[];
 }

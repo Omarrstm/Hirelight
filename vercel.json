@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "regions": ["dub1"],
+  "functions": {
+    "src/app/api/export/**/route.ts": { "memory": 2048, "maxDuration": 30 }
+  }
+}

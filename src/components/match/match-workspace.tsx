@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { analyseMatch, saveMatch, type BulletPatch } from "@/app/dashboard/match/actions";
-import type { DroppedBullet, MatchView, PickableJob } from "@/lib/match/schema";
+import type { DroppedBullet, MatchView, PickableJob, ViewBullet } from "@/lib/match/schema";
+import { ExportDialog } from "@/components/export/export-dialog";
 import { fieldInput, fieldLabel } from "@/components/tracker/add-job-dialog";
 import { ScoreRing } from "./score-ring";
 import { SkillChips } from "./skill-chips";
@@ -33,6 +34,41 @@ function droppedMessage(dropped: DroppedBullet[]): string | null {
     : `We removed ${what} because ${n === 1 ? "it" : "they"} didn't match your profile exactly.`;
 }
 
+// The export uses an approval only while the profile bullet it was made for is unchanged.
+const usable = (bullets: ViewBullet[]) => bullets.filter((b) => b.accepted_text !== null && !b.stale);
+
+function CvExportSummary({ bullets }: { bullets: ViewBullet[] }) {
+  const used = usable(bullets).length;
+  const stale = bullets.filter((b) => b.accepted_text !== null && b.stale).length;
+  return (
+    <>
+      <p>
+        Your profile, with{" "}
+        <strong className="text-ink">{used === 1 ? "1 approved bullet" : `${used} approved bullets`}</strong> for this job and
+        your original bullets everywhere else. Skills this job asks for come first. Nothing new is written.
+      </p>
+      {used === 0 && <p className="mt-2 text-muted">You haven&apos;t approved any bullets, so this is your CV as it is.</p>}
+      {stale > 0 && (
+        <p className="mt-2 rounded-xl bg-tint px-3 py-2 text-tint-fg">
+          {stale === 1 ? "1 approved bullet is" : `${stale} approved bullets are`} out of date: you changed the profile bullet after
+          approving it, so the PDF uses your current wording instead. Re-analyse to tailor it again.
+        </p>
+      )}
+    </>
+  );
+}
+
+function exportWarning(bullets: ViewBullet[]): React.ReactNode {
+  const terms = [...new Set(usable(bullets).flatMap((b) => b.warnings))];
+  if (!terms.length) return null;
+  return (
+    <>
+      <strong>Not in your profile:</strong> <span dir="auto">{terms.join(", ")}</span>. These come from your own edits, so
+      they&apos;re kept, but make sure they&apos;re true before you send the CV.
+    </>
+  );
+}
+
 export function MatchWorkspace({ jobs, selectedJobId, initialPost, initialView, missingJob }: Props) {
   const router = useRouter();
   const [post, setPost] = useState(initialPost);
@@ -43,6 +79,7 @@ export function MatchWorkspace({ jobs, selectedJobId, initialPost, initialView, 
   const [saving, startSave] = useTransition();
   const [saveOpen, setSaveOpen] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const selected = jobs.find((j) => j.id === selectedJobId) ?? null;
   const heading = view?.title ?? selected?.title ?? "New job post";
@@ -135,9 +172,10 @@ export function MatchWorkspace({ jobs, selectedJobId, initialPost, initialView, 
           )}
           <button
             type="button"
-            disabled
-            title="Coming soon: exports only the bullets you approved"
-            className="min-h-12 rounded-[14px] bg-deep px-6 text-[15px] font-semibold text-white opacity-60 shadow-cta"
+            disabled={!view?.jobId || analysing}
+            title={view?.jobId ? "Exports only the bullets you approved" : "Save this job to your tracker first"}
+            onClick={() => setExportOpen(true)}
+            className="min-h-12 rounded-[14px] bg-deep px-6 text-[15px] font-semibold text-white shadow-cta hover:opacity-90 disabled:opacity-60 dark:bg-accent"
           >
             Export tailored CV{approvedCount ? ` (${approvedCount})` : ""}
           </button>
@@ -263,6 +301,17 @@ export function MatchWorkspace({ jobs, selectedJobId, initialPost, initialView, 
         onClose={() => setSaveOpen(false)}
         onSave={save}
       />
+
+      {view?.jobId && (
+        <ExportDialog
+          open={exportOpen}
+          title="Export tailored CV"
+          summary={<CvExportSummary bullets={view.bullets} />}
+          warning={exportWarning(view.bullets)}
+          href={(size) => `/api/export/cv?jobId=${view.jobId}&size=${size}`}
+          onClose={() => setExportOpen(false)}
+        />
+      )}
     </>
   );
 }
