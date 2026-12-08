@@ -3,28 +3,35 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { deleteJob, updateJob } from "@/app/dashboard/tracker/actions";
-import { relativeDate } from "@/lib/jobs/board";
-import { JOB_STATUSES, JobPatch, STATUS_LABEL, firstIssue, type JobStatus, type TrackerJob } from "@/lib/jobs/schema";
+import { JOB_STATUSES, JobPatch, STATUS_LABEL, firstIssue, hasReminders, type JobStatus, type TrackerJob } from "@/lib/jobs/schema";
+import { statusLine } from "@/lib/reminders/badge";
+import { localInputToUtc, utcToLocalInput } from "@/lib/reminders/time";
 import { fieldInput, fieldLabel, primaryButton, secondaryButton } from "./add-job-dialog";
 
 type Props = {
   job: TrackerJob | null; // non-null = open
   now: number;
+  timeZone: string;
   onClose: () => void;
   onSaved: (job: TrackerJob) => void;
   onDeleted: (job: TrackerJob) => void;
 };
 
-type Form = { title: string; company: string; post_text: string; status: JobStatus };
-const toForm = (j: TrackerJob): Form => ({
+/** interview_at holds the datetime-local text ("2026-12-15T14:00") in the user's zone. */
+type Form = { title: string; company: string; post_text: string; status: JobStatus; follow_up_on: string; interview_at: string };
+const toForm = (j: TrackerJob, tz: string): Form => ({
   title: j.title,
   company: j.company ?? "",
   post_text: j.post_text ?? "",
   status: j.status,
+  follow_up_on: j.follow_up_on ?? "",
+  interview_at: j.interview_at ? utcToLocalInput(j.interview_at, tz) : "",
 });
 
+const clearButton = "min-h-[46px] flex-none rounded-xl border border-line px-3 text-sm font-medium text-ink hover:bg-tint disabled:opacity-40";
+
 /** Side panel: edit a job, change its status, or delete it. */
-export function JobPanel({ job, now, onClose, onSaved, onDeleted }: Props) {
+export function JobPanel({ job, now, timeZone, onClose, onSaved, onDeleted }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const jobId = job?.id ?? null;
 
@@ -46,13 +53,13 @@ export function JobPanel({ job, now, onClose, onSaved, onDeleted }: Props) {
       className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-full max-w-none border-l border-line bg-surface p-0 text-body shadow-card backdrop:bg-deep/50 sm:w-[460px] sm:rounded-l-3xl"
     >
       {/* keyed so the form resets whenever a different job opens */}
-      {job && <PanelBody key={job.id} job={job} now={now} onClose={onClose} onSaved={onSaved} onDeleted={onDeleted} />}
+      {job && <PanelBody key={job.id} job={job} now={now} timeZone={timeZone} onClose={onClose} onSaved={onSaved} onDeleted={onDeleted} />}
     </dialog>
   );
 }
 
-function PanelBody({ job, now, onClose, onSaved, onDeleted }: Props & { job: TrackerJob }) {
-  const [form, setForm] = useState<Form>(() => toForm(job));
+function PanelBody({ job, now, timeZone, onClose, onSaved, onDeleted }: Props & { job: TrackerJob }) {
+  const [form, setForm] = useState<Form>(() => toForm(job, timeZone));
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, startBusy] = useTransition();
@@ -64,7 +71,7 @@ function PanelBody({ job, now, onClose, onSaved, onDeleted }: Props & { job: Tra
     if (form.status === baseStatus) setForm((f) => ({ ...f, status: job.status }));
   }
 
-  const saved = toForm(job);
+  const saved = toForm(job, timeZone);
   const changed = (Object.keys(form) as (keyof Form)[]).filter((k) => form[k].trim() !== saved[k].trim());
 
   function save(e: React.FormEvent) {
@@ -73,7 +80,19 @@ function PanelBody({ job, now, onClose, onSaved, onDeleted }: Props & { job: Tra
       onClose();
       return;
     }
-    const parsed = JobPatch.safeParse(Object.fromEntries(changed.map((k) => [k, form[k]])));
+    const patch: Record<string, unknown> = {};
+    for (const k of changed) {
+      if (k === "follow_up_on") patch[k] = form[k] || null;
+      else if (k === "interview_at") {
+        const at = form[k] ? localInputToUtc(form[k], timeZone) : null;
+        if (form[k] && !at) {
+          setError("Pick a valid interview date and time");
+          return;
+        }
+        patch[k] = at;
+      } else patch[k] = form[k];
+    }
+    const parsed = JobPatch.safeParse(patch);
     if (!parsed.success) {
       setError(firstIssue(parsed.error));
       return;
@@ -109,7 +128,7 @@ function PanelBody({ job, now, onClose, onSaved, onDeleted }: Props & { job: Tra
       <div className="flex items-start gap-3 border-b border-line px-6 py-5">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-[0.4px] text-accent-text">
-            {relativeDate(job.status, job.status_changed_at, now)}
+            {statusLine(job, timeZone, now)}
           </p>
           <h2 id="job-panel-title" className="mt-1 font-display text-2xl font-bold tracking-tight text-ink">
             {job.title}
@@ -139,6 +158,41 @@ function PanelBody({ job, now, onClose, onSaved, onDeleted }: Props & { job: Tra
             ))}
           </select>
         </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className={fieldLabel}>
+            <label htmlFor="panel-follow-up">Follow up on</label>
+            <div className="flex gap-2">
+              <input
+                id="panel-follow-up"
+                type="date"
+                className={`${fieldInput} min-w-0 flex-1`}
+                value={form.follow_up_on}
+                onChange={(e) => set({ follow_up_on: e.target.value })}
+              />
+              <button type="button" className={clearButton} disabled={!form.follow_up_on} onClick={() => set({ follow_up_on: "" })}>
+                Clear<span className="sr-only"> follow-up date</span>
+              </button>
+            </div>
+          </div>
+          <div className={fieldLabel}>
+            <label htmlFor="panel-interview">Interview</label>
+            <div className="flex gap-2">
+              <input
+                id="panel-interview"
+                type="datetime-local"
+                className={`${fieldInput} min-w-0 flex-1`}
+                value={form.interview_at}
+                onChange={(e) => set({ interview_at: e.target.value })}
+              />
+              <button type="button" className={clearButton} disabled={!form.interview_at} onClick={() => set({ interview_at: "" })}>
+                Clear<span className="sr-only"> interview time</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        {!hasReminders(form.status) && (form.follow_up_on || form.interview_at) && (
+          <p className="-mt-2 text-xs text-faint">Reminders only show while the job is in Applied or Interview.</p>
+        )}
         <label className={fieldLabel}>
           Job title
           <input className={fieldInput} value={form.title} maxLength={200} required onChange={(e) => set({ title: e.target.value })} />

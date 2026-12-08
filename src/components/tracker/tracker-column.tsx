@@ -33,11 +33,12 @@ type Props = {
   status: JobStatus;
   jobs: TrackerJob[];
   now: number;
+  timeZone: string;
   onOpen: (id: string) => void;
   onMove: (job: TrackerJob, status: JobStatus) => void;
 };
 
-export function TrackerColumn({ status, jobs, now, onOpen, onMove }: Props) {
+export function TrackerColumn({ status, jobs, now, timeZone, onOpen, onMove }: Props) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
   const look = LOOK[status];
   const headingId = `col-${status}`;
@@ -66,7 +67,7 @@ export function TrackerColumn({ status, jobs, now, onOpen, onMove }: Props) {
         <ul className="flex flex-col gap-3">
           {jobs.map((job) => (
             <li key={job.id}>
-              <JobCard job={job} now={now} onOpen={onOpen} onMove={onMove} />
+              <JobCard job={job} now={now} timeZone={timeZone} onOpen={onOpen} onMove={onMove} />
             </li>
           ))}
         </ul>

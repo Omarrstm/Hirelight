@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import {
   DndContext,
   DragOverlay,
@@ -17,12 +18,21 @@ import {
 import { setJobStatus } from "@/app/dashboard/tracker/actions";
 import { boardReducer, boardStats, groupByStatus, initialBoard, visibleJobs } from "@/lib/jobs/board";
 import { JOB_STATUSES, JobStatus, STATUS_LABEL, type TrackerJob } from "@/lib/jobs/schema";
+import { JOB_REMINDERS_EVENT } from "@/lib/reminders/events";
 import { AddJobDialog } from "./add-job-dialog";
 import { JobCardPreview } from "./job-card";
 import { JobPanel } from "./job-panel";
+import { ScheduleDialog, type ScheduleRequest } from "./schedule-dialog";
 import { TrackerColumn } from "./tracker-column";
 
-type Props = { initial: TrackerJob[]; serverNow: number };
+type Props = {
+  initial: TrackerJob[];
+  serverNow: number;
+  /** The user's saved IANA zone (same on server and client, so no hydration mismatch). */
+  timeZone: string;
+  /** From ?job=…: open this job's panel (the bell links here). */
+  openJobId: string | null;
+};
 
 const MINUTE = 60_000;
 const minuteNow = () => Math.floor(Date.now() / MINUTE) * MINUTE; // stable within a minute
@@ -37,10 +47,35 @@ const columnUnderPointer: CollisionDetection = (args) => {
   return hits.length ? hits : rectIntersection(args);
 };
 
-export function TrackerBoard({ initial, serverNow }: Props) {
+export function TrackerBoard({ initial, serverNow, timeZone, openJobId }: Props) {
+  const router = useRouter();
   const [state, dispatch] = useReducer(boardReducer, initial, initialBoard);
   const [adding, setAdding] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(openJobId);
+  const [schedule, setSchedule] = useState<ScheduleRequest | null>(null);
+
+  // A bell link to ?job=… while already on this page: open that job.
+  const [linkedId, setLinkedId] = useState(openJobId);
+  if (openJobId !== linkedId) {
+    setLinkedId(openJobId);
+    if (openJobId) setOpenId(openJobId);
+  }
+
+  // The bell changed a reminder: update the card without touching its column.
+  useEffect(() => {
+    const onChange = (e: Event) => dispatch({ type: "reminders", job: (e as CustomEvent<TrackerJob>).detail });
+    window.addEventListener(JOB_REMINDERS_EVENT, onChange);
+    return () => window.removeEventListener(JOB_REMINDERS_EVENT, onChange);
+  }, []);
+
+  /** Close the panel; drop ?job= so the same bell link works again. */
+  function closePanel() {
+    setOpenId(null);
+    if (openJobId) router.replace("/dashboard/tracker", { scroll: false });
+  }
+
+  /** The bell is rendered on the server: refresh it after reminder-relevant changes. */
+  const refreshBell = () => router.refresh();
   const [dragging, setDragging] = useState<{ job: TrackerJob; width: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -69,6 +104,8 @@ export function TrackerBoard({ initial, serverNow }: Props) {
     dispatch({ type: "move-start", id: job.id, status: to, reqId, at: new Date().toISOString() });
     setAnnouncement(`Moved ${job.title} to ${STATUS_LABEL[to]}.`);
     if (hadFocus) refocus(job.id);
+    if (to === "applied") setSchedule({ job, kind: "follow-up" });
+    else if (to === "interview") setSchedule({ job, kind: "interview" });
     const rollback = (text: string) => {
       dispatch({ type: "move-fail", id: job.id, reqId });
       fail(text);
@@ -76,8 +113,10 @@ export function TrackerBoard({ initial, serverNow }: Props) {
     };
     setJobStatus(job.id, to)
       .then((res) => {
-        if (res.ok) dispatch({ type: "move-ok", job: res.job, reqId });
-        else rollback(`Couldn't move “${job.title}” to ${STATUS_LABEL[to]}. ${res.message}`);
+        if (res.ok) {
+          dispatch({ type: "move-ok", job: res.job, reqId });
+          refreshBell(); // e.g. moving to Rejected drops its reminders
+        } else rollback(`Couldn't move “${job.title}” to ${STATUS_LABEL[to]}. ${res.message}`);
       })
       .catch(() => rollback(`Couldn't move “${job.title}” to ${STATUS_LABEL[to]}. Check your connection and try again.`));
   }
@@ -154,12 +193,12 @@ export function TrackerBoard({ initial, serverNow }: Props) {
         <div className="-mx-4 snap-x snap-mandatory overflow-x-auto px-4 pb-2 sm:-mx-7 sm:px-7 xl:mx-0 xl:snap-none xl:px-0">
           <div className="flex gap-4 xl:grid xl:grid-cols-5">
             {JOB_STATUSES.map((s) => (
-              <TrackerColumn key={s} status={s} jobs={columns[s]} now={now} onOpen={setOpenId} onMove={move} />
+              <TrackerColumn key={s} status={s} jobs={columns[s]} now={now} timeZone={timeZone} onOpen={setOpenId} onMove={move} />
             ))}
           </div>
         </div>
         <DragOverlay dropAnimation={null}>
-          {dragging ? <JobCardPreview job={dragging.job} width={dragging.width} now={now} /> : null}
+          {dragging ? <JobCardPreview job={dragging.job} width={dragging.width} now={now} timeZone={timeZone} /> : null}
         </DragOverlay>
       </DndContext>
 
@@ -176,18 +215,34 @@ export function TrackerBoard({ initial, serverNow }: Props) {
       <JobPanel
         job={openJob}
         now={now}
-        onClose={() => setOpenId(null)}
+        timeZone={timeZone}
+        onClose={closePanel}
         onSaved={(job) => {
           dispatch({ type: "replace", job });
-          setOpenId(null);
+          closePanel();
           setError(null);
           setAnnouncement(`Saved ${job.title}.`);
+          refreshBell();
         }}
         onDeleted={(job) => {
           dispatch({ type: "remove", id: job.id });
-          setOpenId(null);
+          closePanel();
           setError(null);
           setAnnouncement(`Deleted ${job.title}.`);
+          refreshBell();
+        }}
+      />
+      <ScheduleDialog
+        request={schedule}
+        timeZone={timeZone}
+        now={now}
+        onClose={() => setSchedule(null)}
+        onSaved={(job) => {
+          // Only the reminder fields: the move itself may still be in flight.
+          dispatch({ type: "reminders", job });
+          setAnnouncement(schedule?.kind === "interview" ? `Saved the interview time for ${job.title}.` : `Saved the reminder for ${job.title}.`);
+          setSchedule(null);
+          refreshBell();
         }}
       />
     </>

@@ -31,7 +31,7 @@ async function ProfileContent() {
   return (
     <main className="box-border flex-1 px-4 pb-14 pt-5 sm:px-7">
       <div className="mx-auto flex max-w-[1320px] flex-col gap-7">
-        <AppHeader active="profile" initial={(firstName ?? user.email ?? "?").charAt(0).toUpperCase()} />
+        <AppHeader active="profile" initial={(firstName ?? user.email ?? "?").charAt(0).toUpperCase()} userId={user.id} />
         <ProfileEditor initial={loaded.values} initialCvPath={loaded.cvPath} firstName={firstName} />
       </div>
     </main>

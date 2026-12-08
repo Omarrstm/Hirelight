@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isDateString } from "@/lib/reminders/time";
 
 export const JOB_STATUSES = ["saved", "applied", "interview", "offer", "rejected"] as const;
 export const JobStatus = z.enum(JOB_STATUSES);
@@ -38,12 +39,28 @@ export const JobInput = z.object({
 });
 export type JobInput = z.input<typeof JobInput>;
 
+/** A follow-up day, "YYYY-MM-DD". Same range as the DB check in 0007_reminders.sql. */
+export const FollowUpDate = z
+  .string()
+  .refine((s) => isDateString(s) && s >= "2000-01-01" && s <= "2100-12-31", "Pick a valid follow-up date");
+
+/** An interview moment with an explicit offset; stored as UTC. Same range as the DB check. */
+export const InterviewAt = z.iso
+  .datetime({ offset: true, message: "Pick a valid interview date and time" })
+  .refine((s) => {
+    const t = Date.parse(s);
+    return t >= Date.UTC(2000, 0, 1) && t < Date.UTC(2101, 0, 1);
+  }, "Pick a valid interview date and time")
+  .transform((s) => new Date(s).toISOString());
+
 export const JobPatch = z
   .object({
     title: title.optional(),
     company: optionalText(200, "Company").optional(),
     post_text: optionalText(20_000, "Job post").optional(),
     status: JobStatus.optional(),
+    follow_up_on: FollowUpDate.nullable().optional(),
+    interview_at: InterviewAt.nullable().optional(),
   })
   .strict()
   .refine((p) => Object.values(p).some((v) => v !== undefined), "Nothing to update");
@@ -59,9 +76,17 @@ export type TrackerJob = {
   status: JobStatus;
   status_changed_at: string;
   created_at: string;
+  interview_at: string | null;
+  follow_up_on: string | null;
+  interview_dismissed_at: string | null;
 };
 
-export const TRACKER_COLUMNS = "id, title, company, post_text, match_score, status, status_changed_at, created_at";
+export const TRACKER_COLUMNS =
+  "id, title, company, post_text, match_score, status, status_changed_at, created_at, interview_at, follow_up_on, interview_dismissed_at";
+
+/** Reminders (badges, the bell) only apply while a job is in one of these columns. */
+export const REMINDER_STATUSES = ["applied", "interview"] as const satisfies readonly JobStatus[];
+export const hasReminders = (status: JobStatus): boolean => (REMINDER_STATUSES as readonly JobStatus[]).includes(status);
 
 /** First issue as one readable sentence. */
 export function firstIssue(error: z.ZodError): string {

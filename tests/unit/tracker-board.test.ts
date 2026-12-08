@@ -22,6 +22,9 @@ const job = (id: string, status: JobStatus, changed = T0, extra: Partial<Tracker
   status,
   status_changed_at: changed,
   created_at: T0,
+  interview_at: null,
+  follow_up_on: null,
+  interview_dismissed_at: null,
   ...extra,
 });
 
@@ -190,5 +193,26 @@ describe("tileIndex", () => {
     const id = "6f1c2d1e-1b5a-4c7e-9a0b-2f3e4d5c6b7a";
     expect(tileIndex(id)).toBe(tileIndex(id));
     for (let i = 0; i < 50; i++) expect(tileIndex(crypto.randomUUID())).toBeLessThan(4);
+  });
+});
+
+describe("reminder-only updates", () => {
+  it("merges just the reminder fields and keeps an in-flight move", () => {
+    const s0 = initialBoard([job("a", "saved", T0, { title: "Original" })]);
+    const s1 = run(s0, { type: "move-start", id: "a", status: "interview", reqId: 1, at: AT });
+    // The schedule dialog's save may come back before the move does, still saying "saved".
+    const fromServer = job("a", "saved", T0, { title: "Stale title", interview_at: "2026-12-15T12:00:00.000Z", follow_up_on: "2026-12-20" });
+    const s2 = run(s1, { type: "reminders", job: fromServer });
+    const shown = visibleJobs(s2).find((j) => j.id === "a")!;
+    expect(shown.status).toBe("interview");
+    expect(shown.title).toBe("Original");
+    expect(shown.interview_at).toBe("2026-12-15T12:00:00.000Z");
+    expect(shown.follow_up_on).toBe("2026-12-20");
+    expect(s2.pending.a?.reqId).toBe(1);
+  });
+
+  it("ignores a job that was deleted meanwhile", () => {
+    const s0 = initialBoard([job("a", "applied")]);
+    expect(run(s0, { type: "reminders", job: job("zzz", "applied", T0, { follow_up_on: "2026-12-20" }) })).toBe(s0);
   });
 });

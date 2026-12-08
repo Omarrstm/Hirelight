@@ -2,8 +2,31 @@
 
 import Link from "next/link";
 import { useDraggable } from "@dnd-kit/core";
-import { initialOf, relativeDate, tileIndex } from "@/lib/jobs/board";
+import { initialOf, tileIndex } from "@/lib/jobs/board";
 import { JOB_STATUSES, STATUS_LABEL, type JobStatus, type TrackerJob } from "@/lib/jobs/schema";
+import { followUpBadge, statusLine, type FollowUpBadge } from "@/lib/reminders/badge";
+
+const BADGE_TONE: Record<FollowUpBadge["tone"], string> = {
+  overdue: "bg-danger-bg text-danger-fg",
+  today: "bg-amber-bg text-amber-fg",
+  soon: "bg-tint text-tint-fg",
+};
+
+function FollowUp({ job, timeZone, now }: { job: TrackerJob; timeZone: string; now: number }) {
+  const badge = followUpBadge(job, timeZone, now);
+  if (!badge) return null;
+  return (
+    <p className="flex">
+      <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${BADGE_TONE[badge.tone]}`}>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+        {badge.label}
+      </span>
+    </p>
+  );
+}
 
 // Tile pairs from the design; amber stays the same in both themes, so its text is a fixed dark ink.
 const TILES = ["bg-amber text-[#14122b]", "bg-deep text-amber", "bg-tint text-tint-fg", "bg-accent text-white"];
@@ -42,12 +65,13 @@ function ScoreBar({ score }: { score: number | null }) {
 }
 
 /** What the drag overlay shows under the pointer. */
-export function JobCardPreview({ job, width, now }: { job: TrackerJob; width: number; now: number }) {
+export function JobCardPreview({ job, width, now, timeZone }: { job: TrackerJob; width: number; now: number; timeZone: string }) {
   return (
     <div className={`${cardBase} rotate-2 cursor-grabbing shadow-cta`} style={{ width }}>
       <CardTop job={job} />
       <ScoreBar score={job.match_score} />
-      <p className="text-xs text-muted">{relativeDate(job.status, job.status_changed_at, now)}</p>
+      <FollowUp job={job} timeZone={timeZone} now={now} />
+      <p className="text-xs text-muted">{statusLine(job, timeZone, now)}</p>
     </div>
   );
 }
@@ -55,11 +79,12 @@ export function JobCardPreview({ job, width, now }: { job: TrackerJob; width: nu
 type Props = {
   job: TrackerJob;
   now: number;
+  timeZone: string;
   onOpen: (id: string) => void;
   onMove: (job: TrackerJob, status: JobStatus) => void;
 };
 
-export function JobCard({ job, now, onOpen, onMove }: Props) {
+export function JobCard({ job, now, timeZone, onOpen, onMove }: Props) {
   // Pointer/touch dragging only. Keyboard and screen-reader users move cards with the
   // status menu, so dnd-kit's role/tabIndex attributes are deliberately not spread here.
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: job.id, data: { job } });
@@ -73,8 +98,9 @@ export function JobCard({ job, now, onOpen, onMove }: Props) {
     >
       <CardTop job={job} />
       <ScoreBar score={job.match_score} />
+      <FollowUp job={job} timeZone={timeZone} now={now} />
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-muted">{relativeDate(job.status, job.status_changed_at, now)}</p>
+        <p className="text-xs text-muted">{statusLine(job, timeZone, now)}</p>
         <Link
           href={`/dashboard/match?job=${job.id}`}
           onPointerDown={stop}

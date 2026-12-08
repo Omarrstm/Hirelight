@@ -62,7 +62,7 @@ async function LetterContent({ searchParams }: { searchParams: Search }) {
   return (
     <main className="box-border flex-1 px-4 pb-14 pt-5 sm:px-7">
       <div className="mx-auto flex max-w-[1320px] flex-col gap-7">
-        <AppHeader active="letter" initial={initial} />
+        <AppHeader active="letter" initial={initial} userId={user.id} />
         {body}
       </div>
     </main>

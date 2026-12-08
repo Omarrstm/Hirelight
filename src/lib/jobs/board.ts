@@ -20,7 +20,11 @@ export type BoardAction =
   | { type: "move-fail"; id: string; reqId: number }
   | { type: "add"; job: TrackerJob }
   | { type: "replace"; job: TrackerJob }
+  /** Only the reminder fields of a server row: never touches status or an in-flight move. */
+  | { type: "reminders"; job: Pick<TrackerJob, "id" | (typeof REMINDER_FIELDS)[number]> }
   | { type: "remove"; id: string };
+
+export const REMINDER_FIELDS = ["follow_up_on", "interview_at", "interview_dismissed_at"] as const;
 
 export const initialBoard = (jobs: TrackerJob[]): BoardState => ({ confirmed: jobs, pending: {}, appliedReq: {} });
 
@@ -60,6 +64,18 @@ export function boardReducer(state: BoardState, action: BoardAction): BoardState
         confirmed: state.confirmed.map((j) => (j.id === action.job.id ? action.job : j)),
         pending: without(state.pending, action.job.id),
       };
+    case "reminders": {
+      const { job } = action;
+      if (!state.confirmed.some((j) => j.id === job.id)) return state;
+      return {
+        ...state,
+        confirmed: state.confirmed.map((j) =>
+          j.id === job.id
+            ? { ...j, follow_up_on: job.follow_up_on, interview_at: job.interview_at, interview_dismissed_at: job.interview_dismissed_at }
+            : j,
+        ),
+      };
+    }
     case "remove":
       return {
         confirmed: state.confirmed.filter((j) => j.id !== action.id),

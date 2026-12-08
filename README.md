@@ -33,6 +33,49 @@ letter page (`src/lib/letter/bidi.ts`). Fonts (Inter, Noto Sans Arabic, OFL) are
 `@sparticuz/chromium` and `puppeteer-core` must target the same Chromium major. They're pinned
 (153.0.0 / 25.11.0 = Chrome 153); upgrade them together.
 
+## Reminders
+
+Follow-up and interview reminders (no AI), in-app only for now (migration `0007_reminders.sql`).
+
+- **Dates.** `jobs.follow_up_on` is a calendar `date`. `jobs.interview_at` is a `timestamptz`,
+  stored in UTC and always shown in the user's time zone. `profiles.timezone` holds the
+  browser's IANA zone (for example `Asia/Beirut`). The header saves it whenever it changes;
+  until then, times are shown in UTC. All the date maths is in `src/lib/reminders/time.ts`
+  (Intl only, no extra library).
+- **Moving a card.** Moving a card to **Applied** suggests a follow-up 7 days ahead, which the
+  user can change or skip. Moving it to **Interview** asks for the date and time. Both fields
+  can also be edited or cleared in the job panel.
+- **Cards.** Interview cards with a time show "Interview · Tue 14:00". Applied and Interview
+  cards with a follow-up date show "Follow up in N days", "Follow up tomorrow",
+  "Follow up today" or "Overdue", counted in calendar days in the user's zone.
+- **The bell.** The header bell lists follow-ups that are due or overdue, plus interviews in
+  the next 48 hours. It only covers jobs in Applied or Interview. **Done** clears a follow-up,
+  or hides an interview until its time changes (`interview_dismissed_at`, reset by a trigger).
+  **Snooze** sets the follow-up to today + 3 days.
+
+### Planned: daily email digest (phase 2, not built)
+Optional and off by default: one digest a day for users who opt in. Not started until there's
+an email provider account.
+- **Provider:** Brevo free plan (300 emails a day). It can send from one verified address
+  without a custom domain. Resend (100 a day) is the better choice once Hirelight has its own
+  domain: it needs a verified domain, and `*.vercel.app` can't be verified.
+- **Migration `0008`:**
+  - `profiles.email_reminders boolean default false`
+  - a `reminder_email_log (user_id, sent_on)` table with a unique key, so a retried run can't
+    send twice
+  - a `due_reminder_digest(p_now)` function, `security definer`, that only `service_role` can
+    run. It returns opted-in users with due follow-ups or interviews in the next 48 hours, each
+    using their own "today".
+- **Cron route:** `GET /api/cron/reminders` checks `Authorization: Bearer $CRON_SECRET` with a
+  constant-time comparison and returns 401 otherwise. It sends through Brevo's REST API with
+  `fetch`.
+- **Schedule:** `vercel.json` gets `"crons": [{ "path": "/api/cron/reminders", "schedule": "0 6 * * *" }]`.
+  Hobby allows one run a day, and it lands somewhere within that hour.
+- **New env vars:** `CRON_SECRET`, `BREVO_API_KEY`, `REMINDER_FROM_EMAIL`.
+- **Settings:** an on/off toggle on the Profile page.
+- **Tests:** the digest only returns due, opted-in rows; `anon` and `authenticated` can't run
+  it; the route returns 401 with no secret, the wrong secret, or POST.
+
 ## Deploying to Vercel
 
 Production: **https://hirelight-lilac.vercel.app** (team slug `omar`).
@@ -84,3 +127,5 @@ Check with `npx.cmd supabase migration list --remote`: every local migration sho
 3. Write an Arabic letter and **Download PDF**. Check the text reads right to left and copies out in order.
 4. Signed out, open `/api/export/cv?jobId=<a real id>`: you get 401. Signed in as another user: 404.
 5. The build log shows no AI_MOCK error, and `/api/cv/parse` makes real Claude calls.
+6. Move a job to Applied: the follow-up dialog suggests a date 7 days ahead. Set it to today: the
+   card says "Follow up today" and the bell shows 1. **Snooze** moves it 3 days ahead.

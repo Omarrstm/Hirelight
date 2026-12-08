@@ -42,7 +42,7 @@ async function MatchContent({ searchParams }: { searchParams: Search }) {
   return (
     <main className="box-border flex-1 px-4 pb-14 pt-5 sm:px-7">
       <div className="mx-auto flex max-w-[1320px] flex-col gap-7">
-        <AppHeader active="match" initial={initial} />
+        <AppHeader active="match" initial={initial} userId={user.id} />
         <MatchWorkspace
           key={selected?.id ?? "new"}
           jobs={jobs}
