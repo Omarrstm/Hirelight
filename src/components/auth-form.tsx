@@ -110,6 +110,13 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        {!isSignup && (
+          <div className="-mt-1 text-right">
+            <Link href="/forgot-password" className="text-sm font-medium text-accent-text">
+              Forgot password?
+            </Link>
+          </div>
+        )}
         <button
           type="submit"
           disabled={busy}

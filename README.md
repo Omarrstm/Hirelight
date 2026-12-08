@@ -61,9 +61,14 @@ Sensitive variables can't be added to the Development environment; local dev use
 ### 3. Supabase Auth URLs (Authentication → URL Configuration)
 - **Site URL:** `https://hirelight-lilac.vercel.app`
 - **Redirect URLs:**
-  - `https://hirelight-lilac.vercel.app/auth/callback`
+  - `https://hirelight-lilac.vercel.app/auth/callback**`
   - `https://hirelight-*-omar.vercel.app/**` (preview deployments, e.g. `hirelight-git-<branch>-omar.vercel.app`)
-  - `http://localhost:3000/auth/callback`
+  - `http://localhost:3000/auth/callback**`
+
+  The trailing `**` matters: the password-reset email links to
+  `/auth/callback?next=/reset-password`, and Supabase matches the whole URL, query included. A
+  redirect that isn't allowed is silently replaced by the Site URL, and the reset link then
+  lands on the home page instead of the reset form.
 
 If a preview URL shows a different team suffix than `-omar`, use that suffix in the wildcard.
 
