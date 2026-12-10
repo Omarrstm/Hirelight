@@ -17,6 +17,8 @@ const job = (id: string, status: JobStatus, changed = T0, extra: Partial<Tracker
   id,
   title: `Job ${id}`,
   company: `Co ${id}`,
+  location: null,
+  url: null,
   post_text: null,
   match_score: null,
   status,

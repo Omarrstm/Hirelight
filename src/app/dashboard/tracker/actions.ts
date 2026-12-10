@@ -67,6 +67,8 @@ async function writeJob(
     .select(TRACKER_COLUMNS)
     .maybeSingle();
   if (error) {
+    // jobs_user_url_key: one job per link
+    if (error.code === "23505") return { ok: false, message: "Another job in your tracker already has this link." };
     console.error("update job failed", error);
     return { ok: false, message: failMessage };
   }

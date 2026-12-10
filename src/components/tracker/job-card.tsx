@@ -44,7 +44,9 @@ function CardTop({ job }: { job: TrackerJob }) {
       </span>
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold">{job.title}</p>
-        {job.company && <p className="truncate text-xs text-muted">{job.company}</p>}
+        {(job.company || job.location) && (
+          <p className="truncate text-xs text-muted">{[job.company, job.location].filter(Boolean).join(" · ")}</p>
+        )}
       </div>
     </div>
   );

@@ -18,10 +18,21 @@ type Props = {
 };
 
 /** interview_at holds the datetime-local text ("2026-12-15T14:00") in the user's zone. */
-type Form = { title: string; company: string; post_text: string; status: JobStatus; follow_up_on: string; interview_at: string };
+type Form = {
+  title: string;
+  company: string;
+  location: string;
+  url: string;
+  post_text: string;
+  status: JobStatus;
+  follow_up_on: string;
+  interview_at: string;
+};
 const toForm = (j: TrackerJob, tz: string): Form => ({
   title: j.title,
   company: j.company ?? "",
+  location: j.location ?? "",
+  url: j.url ?? "",
   post_text: j.post_text ?? "",
   status: j.status,
   follow_up_on: j.follow_up_on ?? "",
@@ -133,7 +144,19 @@ function PanelBody({ job, now, timeZone, onClose, onSaved, onDeleted }: Props & 
           <h2 id="job-panel-title" className="mt-1 font-display text-2xl font-bold tracking-tight text-ink">
             {job.title}
           </h2>
-          {job.company && <p className="text-sm text-muted">{job.company}</p>}
+          {(job.company || job.location) && (
+            <p className="text-sm text-muted">{[job.company, job.location].filter(Boolean).join(" · ")}</p>
+          )}
+          {job.url && (
+            <a
+              href={job.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-1 inline-flex min-h-9 items-center text-sm font-semibold text-accent-text hover:underline"
+            >
+              Open the job post ↗
+            </a>
+          )}
         </div>
         <button
           type="button"
@@ -200,6 +223,22 @@ function PanelBody({ job, now, timeZone, onClose, onSaved, onDeleted }: Props & 
         <label className={fieldLabel}>
           Company
           <input className={fieldInput} value={form.company} maxLength={200} onChange={(e) => set({ company: e.target.value })} />
+        </label>
+        <label className={fieldLabel}>
+          Location
+          <input className={fieldInput} value={form.location} maxLength={200} onChange={(e) => set({ location: e.target.value })} />
+        </label>
+        <label className={fieldLabel}>
+          Link to the job post
+          <input
+            type="url"
+            inputMode="url"
+            className={fieldInput}
+            value={form.url}
+            maxLength={2048}
+            placeholder="https://"
+            onChange={(e) => set({ url: e.target.value })}
+          />
         </label>
         <label className={fieldLabel}>
           Job post

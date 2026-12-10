@@ -121,6 +121,20 @@ describe("updateJob", () => {
     expect(state.fromCalled).toBe(0);
   });
 
+  it("saves a normalized link and a location", async () => {
+    await updateJob(JOB, { url: "https://acme.com/jobs/1/?utm_source=x", location: " Remote " });
+    expect(has("update", { location: "Remote", url: "https://acme.com/jobs/1" })).toBe(true);
+    expect(has("eq", "user_id", USER)).toBe(true);
+  });
+
+  it("explains a link that another job already has (unique per user)", async () => {
+    state.reply = { data: null, error: { code: "23505", message: "duplicate key value violates unique constraint" } };
+    expect(await updateJob(JOB, { url: "https://acme.com/jobs/1" })).toEqual({
+      ok: false,
+      message: "Another job in your tracker already has this link.",
+    });
+  });
+
   it("rejects an empty patch and a blank title", async () => {
     expect((await updateJob(JOB, {})).ok).toBe(false);
     expect((await updateJob(JOB, { title: "   " })).ok).toBe(false);

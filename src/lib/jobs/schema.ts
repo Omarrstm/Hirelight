@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isDateString } from "@/lib/reminders/time";
+import { MAX_URL_LENGTH, normalizeJobUrl } from "./normalize-url";
 
 export const JOB_STATUSES = ["saved", "applied", "interview", "offer", "rejected"] as const;
 export const JobStatus = z.enum(JOB_STATUSES);
@@ -32,6 +33,22 @@ const title = z
   .min(1, "Add a job title")
   .max(200, "Job title can be at most 200 characters");
 
+/** A job page link: stored normalized (same rule as the extension), empty becomes null. */
+export const JobUrl = z
+  .string()
+  .max(MAX_URL_LENGTH, "That link is too long")
+  .nullish()
+  .transform((s, ctx) => {
+    const t = s?.trim();
+    if (!t) return null;
+    const url = normalizeJobUrl(t);
+    if (!url) {
+      ctx.addIssue({ code: "custom", message: "Enter a full link starting with https://" });
+      return z.NEVER;
+    }
+    return url;
+  });
+
 export const JobInput = z.object({
   title,
   company: optionalText(200, "Company"),
@@ -57,6 +74,8 @@ export const JobPatch = z
   .object({
     title: title.optional(),
     company: optionalText(200, "Company").optional(),
+    location: optionalText(200, "Location").optional(),
+    url: JobUrl.optional(),
     post_text: optionalText(20_000, "Job post").optional(),
     status: JobStatus.optional(),
     follow_up_on: FollowUpDate.nullable().optional(),
@@ -71,6 +90,8 @@ export type TrackerJob = {
   id: string;
   title: string;
   company: string | null;
+  location: string | null;
+  url: string | null;
   post_text: string | null;
   match_score: number | null;
   status: JobStatus;
@@ -82,7 +103,7 @@ export type TrackerJob = {
 };
 
 export const TRACKER_COLUMNS =
-  "id, title, company, post_text, match_score, status, status_changed_at, created_at, interview_at, follow_up_on, interview_dismissed_at";
+  "id, title, company, location, url, post_text, match_score, status, status_changed_at, created_at, interview_at, follow_up_on, interview_dismissed_at";
 
 /** Reminders (badges, the bell) only apply while a job is in one of these columns. */
 export const REMINDER_STATUSES = ["applied", "interview"] as const satisfies readonly JobStatus[];
