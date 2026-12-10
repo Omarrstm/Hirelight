@@ -78,8 +78,55 @@ body {
   letter-spacing: -0.3px;
   color: var(--ink);
 }
+#connected {
+  margin-left: auto;
+}
 #disconnect {
   margin-left: auto;
+}
+#connected:not([hidden]) + #disconnect {
+  margin-left: 0;
+}
+.chip {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--green-bg);
+  color: var(--green-fg);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.wide {
+  width: 100%;
+}
+.center {
+  text-align: center;
+}
+#connect-note {
+  margin: 0 0 4px;
+}
+#connect-wait {
+  margin: 10px 0 0;
+}
+.advanced {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.advanced summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.advanced summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.advanced[open] summary {
+  margin-bottom: 8px;
+}
+.save-token {
+  margin-top: 12px;
 }
 
 h1 {
@@ -200,6 +247,10 @@ button {
   background: var(--tint);
   color: var(--tint-fg);
   font-size: 12.5px;
+}
+.note.ok {
+  background: var(--green-bg);
+  color: var(--green-fg);
 }
 .note.warn {
   background: var(--amber-bg);

@@ -1,6 +1,8 @@
-// The popup: connect (paste a token) -> read the current tab once -> edit -> save.
+// The popup: connect (one click, or paste a token under Advanced) -> read the current tab
+// once -> edit -> save.
 import type { Extracted, Source } from "../extract/index";
 import { saveJob, TOKEN_RE, type JobFields } from "./api";
+import { disconnect, revokeToken } from "./disconnect";
 
 declare const __HIRELIGHT_URL__: string; // set by build.mjs
 const BASE = __HIRELIGHT_URL__;
@@ -10,9 +12,20 @@ const MAX_POST = 20_000;
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const input = (id: string) => $<HTMLInputElement>(id);
 
+let current: "connect" | "form" | "done" = "connect";
 function show(view: "connect" | "form" | "done") {
+  current = view;
   for (const v of ["connect", "form", "done"]) $(`view-${v}`).hidden = v !== view;
   $("disconnect").hidden = view === "connect";
+  $("connected").hidden = view === "connect";
+}
+
+function setNote(id: string, message: string | null, tone: "info" | "ok" | "warn" = "info") {
+  const el = $(id);
+  el.textContent = message ?? "";
+  el.classList.toggle("ok", tone === "ok");
+  el.classList.toggle("warn", tone === "warn");
+  el.hidden = !message;
 }
 
 function setError(id: string, message: string | null) {
@@ -31,12 +44,36 @@ async function getToken(): Promise<string | null> {
   return typeof t === "string" && TOKEN_RE.test(t) ? t : null;
 }
 
-function showConnect(message: string | null = null) {
+function showConnect(message: string | null = null, tone: "info" | "warn" = "info") {
   show("connect");
-  setError("connect-error", message);
+  setNote("connect-note", message, tone);
+  setError("connect-error", null);
+  $("connect-wait").hidden = true;
+  $<HTMLButtonElement>("connect").disabled = false;
   input("token").value = "";
-  input("token").focus();
+  $("connect").focus();
 }
+
+// One click: the service worker opens /connect-extension with a fresh nonce. Chrome closes
+// this popup when the new tab takes focus; the token arrives in storage while it's closed.
+$("connect").addEventListener("click", async () => {
+  $<HTMLButtonElement>("connect").disabled = true;
+  $("connect-wait").hidden = false;
+  try {
+    await chrome.runtime.sendMessage({ type: "start-connect" });
+  } catch {
+    $<HTMLButtonElement>("connect").disabled = false;
+    $("connect-wait").hidden = true;
+    setNote("connect-note", "Couldn't open Hirelight. Try again.", "warn");
+  }
+});
+
+// If the popup is still open when the connect page delivers the token, switch to Connected.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local" || !(TOKEN_KEY in changes)) return;
+  const t = changes[TOKEN_KEY].newValue;
+  if (typeof t === "string" && TOKEN_RE.test(t) && current === "connect") void startForm("Connected to Hirelight ✓");
+});
 
 $("open-settings").addEventListener("click", () => openTab(`${BASE}/dashboard/settings`));
 
@@ -47,14 +84,20 @@ $("connect-form").addEventListener("submit", async (e) => {
     setError("connect-error", "That doesn't look like a Hirelight token. It starts with hle_ and is 47 characters long.");
     return;
   }
-  await chrome.storage.local.set({ [TOKEN_KEY]: t });
   setError("connect-error", null);
-  void startForm();
+  await chrome.storage.local.set({ [TOKEN_KEY]: t }); // onChanged above opens the form
 });
 
 $("disconnect").addEventListener("click", async () => {
-  await chrome.storage.local.remove(TOKEN_KEY);
-  showConnect();
+  const button = $<HTMLButtonElement>("disconnect");
+  button.disabled = true;
+  const out = await disconnect({
+    getToken,
+    clearToken: () => chrome.storage.local.remove(TOKEN_KEY),
+    revoke: (token) => revokeToken(BASE, token),
+  });
+  button.disabled = false;
+  showConnect(out.message, out.warn ? "warn" : "info");
 });
 
 // ---------- reading the page ----------
@@ -91,7 +134,7 @@ function updateCount() {
 }
 $("f-post").addEventListener("input", updateCount);
 
-async function startForm() {
+async function startForm(banner: string | null = null) {
   show("form");
   $("loading").hidden = false;
   $("job-form").hidden = true;
@@ -103,10 +146,8 @@ async function startForm() {
   input("f-url").value = data.url ?? "";
   $<HTMLTextAreaElement>("f-post").value = data.post_text ?? "";
   updateCount();
-  const noteEl = $("note");
-  noteEl.textContent = note;
-  noteEl.classList.toggle("warn", warn);
-  noteEl.hidden = false;
+  if (banner) setNote("note", `${banner} ${note}`, "ok");
+  else setNote("note", note, warn ? "warn" : "info");
 
   $("loading").hidden = true;
   $("job-form").hidden = false;
@@ -172,7 +213,7 @@ $("job-form").addEventListener("submit", async (e) => {
       return showDone(res.kind, res.trackerUrl);
     case "invalid_token":
       await chrome.storage.local.remove(TOKEN_KEY);
-      return showConnect("This token was revoked or isn't valid. Create a new one in Hirelight settings.");
+      return showConnect("This connection was revoked or isn't valid anymore. Connect again.", "warn");
     default:
       setError("form-error", res.message);
   }

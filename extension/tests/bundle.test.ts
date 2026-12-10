@@ -26,6 +26,42 @@ describe("manifest", () => {
   });
 });
 
+describe("built manifest", () => {
+  const source = JSON.parse(readFileSync(`${root}manifest.json`, "utf8"));
+
+  it("a prod build lets ONLY the production connect page message the extension", async () => {
+    const { buildManifest } = await import("../scripts/manifest.mjs");
+    const m = buildManifest(source, "https://hirelight-lilac.vercel.app", false);
+    expect(m.externally_connectable).toEqual({ matches: ["https://hirelight-lilac.vercel.app/connect-extension*"] });
+    expect(JSON.stringify(m)).not.toContain("localhost");
+    expect(m.name).toBe("Save to Hirelight");
+  });
+
+  it("a dev build allows ONLY localhost", async () => {
+    const { buildManifest } = await import("../scripts/manifest.mjs");
+    const m = buildManifest(source, "http://localhost:3000", true);
+    expect(m.externally_connectable).toEqual({ matches: ["http://localhost:3000/connect-extension*"] });
+    expect(JSON.stringify(m)).not.toContain("vercel.app");
+    expect(m.name).toBe("Save to Hirelight (dev)");
+  });
+
+  it("adds the service worker but still no host access, content scripts or new permissions", async () => {
+    const { buildManifest } = await import("../scripts/manifest.mjs");
+    const m = buildManifest(source, "https://hirelight-lilac.vercel.app", false);
+    expect(m.background).toEqual({ service_worker: "background.js" });
+    expect([...m.permissions].sort()).toEqual(["activeTab", "scripting", "storage"]);
+    for (const key of ["host_permissions", "optional_host_permissions", "content_scripts", "web_accessible_resources"]) {
+      expect(m).not.toHaveProperty(key);
+    }
+  });
+
+  it("refuses a base that isn't a bare origin", async () => {
+    const { buildManifest } = await import("../scripts/manifest.mjs");
+    expect(() => buildManifest(source, "https://hirelight-lilac.vercel.app/", false)).toThrow();
+    expect(() => buildManifest(source, "https://hirelight-lilac.vercel.app/x", false)).toThrow();
+  });
+});
+
 describe("the injected script", () => {
   it("returns the extracted job as its last value (what executeScript hands the popup)", async () => {
     const out = await build({

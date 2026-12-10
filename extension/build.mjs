@@ -5,6 +5,7 @@
 import { build } from "esbuild";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { buildManifest } from "./scripts/manifest.mjs";
 
 const dev = process.argv.includes("--dev");
 const raw = process.env.HIRELIGHT_URL ?? (dev ? "http://localhost:3000" : "https://hirelight-lilac.vercel.app");
@@ -22,7 +23,9 @@ mkdirSync(out, { recursive: true });
 
 const common = { bundle: true, format: "iife", target: "chrome116", minify: !dev, legalComments: "none", logLevel: "warning" };
 
-await build({ ...common, entryPoints: { popup: "src/popup/popup.ts" }, outdir: out, define: { __HIRELIGHT_URL__: JSON.stringify(base) } });
+const define = { __HIRELIGHT_URL__: JSON.stringify(base) };
+await build({ ...common, entryPoints: { popup: "src/popup/popup.ts" }, outdir: out, define });
+await build({ ...common, entryPoints: { background: "src/background/index.ts" }, outdir: out, define });
 // The last statement's value is what chrome.scripting.executeScript returns.
 await build({
   ...common,
@@ -37,9 +40,8 @@ cpSync("src/popup/popup.css", `${out}/popup.css`);
 if (!existsSync("icons/icon-128.png")) throw new Error("icons/ is missing: run npm run make-icons");
 cpSync("icons", `${out}/icons`, { recursive: true });
 
-const manifest = JSON.parse(readFileSync("manifest.json", "utf8"));
-if (!manifest.key) console.warn("manifest.json has no key: the extension ID will depend on the folder. Run npm run make-key.");
-if (dev) manifest.name += " (dev)";
-writeFileSync(`${out}/manifest.json`, JSON.stringify(manifest, null, 2));
+const source = JSON.parse(readFileSync("manifest.json", "utf8"));
+if (!source.key) console.warn("manifest.json has no key: the extension ID will depend on the folder. Run npm run make-key.");
+writeFileSync(`${out}/manifest.json`, JSON.stringify(buildManifest(source, base, dev), null, 2));
 
 console.log(`Built dist/ for ${base}${dev ? " (dev)" : ""}`);

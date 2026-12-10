@@ -15,23 +15,29 @@
         <circle cx="15" cy="15" r="10" fill="none" stroke="#FFB547" stroke-opacity="0.35" stroke-width="1.5" />
       </svg>
       <span class="brand">Hirelight</span>
+      <span id="connected" class="chip" hidden>Connected</span>
       <button type="button" id="disconnect" class="link small" hidden>Disconnect</button>
     </header>
 
-    <!-- 1. no token yet -->
+    <!-- 1. not connected -->
     <section id="view-connect" class="view" hidden>
       <h1>Connect your account</h1>
-      <p class="muted">
-        Create a token on the Hirelight settings page, then paste it here. It's stored only in this browser and can only add
-        jobs to your tracker.
-      </p>
-      <button type="button" id="open-settings" class="secondary">Open Hirelight settings ↗</button>
-      <form id="connect-form" novalidate>
-        <label for="token">Extension token</label>
-        <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="hle_…" />
-        <p id="connect-error" class="alert" role="alert" hidden></p>
-        <button type="submit" class="primary">Connect</button>
-      </form>
+      <p class="muted">Connect once, and the extension can add jobs to your Hirelight tracker. Nothing else.</p>
+      <p id="connect-note" class="note" role="status" hidden></p>
+      <button type="button" id="connect" class="primary wide">Connect to Hirelight</button>
+      <p id="connect-wait" class="muted small center" hidden>Finish in the Hirelight tab that just opened.</p>
+
+      <details id="advanced" class="advanced">
+        <summary>Advanced: paste a token</summary>
+        <p class="muted small">Create a token on the Hirelight settings page and paste it here.</p>
+        <button type="button" id="open-settings" class="secondary">Open Hirelight settings ↗</button>
+        <form id="connect-form" novalidate>
+          <label for="token">Extension token</label>
+          <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="hle_…" />
+          <p id="connect-error" class="alert" role="alert" hidden></p>
+          <button type="submit" class="secondary save-token">Save token</button>
+        </form>
+      </details>
     </section>
 
     <!-- 2. the job, editable -->
