@@ -17,6 +17,7 @@ npm.cmd run dev
 | `npm.cmd test` | Offline unit tests (vitest), including PDF rendering with the local Chrome |
 | `npm.cmd run test:security` | RLS / permission tests against the Supabase project in `.env.local` |
 | `npm.cmd run test:ai` | Live Claude calls (costs money) |
+| `npm.cmd run test:extension` | Browser extension tests (run `npm.cmd install` in `extension/` first) |
 
 Migrations live in `supabase/migrations` and are applied with `npx.cmd supabase db push --remote`.
 
@@ -53,13 +54,77 @@ Follow-up and interview reminders (no AI), in-app only for now (migration `0007_
   or hides an interview until its time changes (`interview_dismissed_at`, reset by a trigger).
   **Snooze** sets the follow-up to today + 3 days.
 
+## Browser extension: "Save to Hirelight"
+
+A Chrome extension (Manifest V3, TypeScript, no AI) in `extension/`, built separately from the
+app. On the job page the user is viewing, one click reads the title, company, location, link
+and description, shows them for editing, and saves the job to the tracker's **Saved** column.
+
+- **Reading pages.** Nothing runs until the user clicks the toolbar icon. The click grants
+  `activeTab` (access to that one tab), and the popup injects `extract.js` once with
+  `chrome.scripting`. There's no background worker, no crawling, and no requests to LinkedIn.
+  Field sources, in order: LinkedIn's own layout (job view, search/collections detail pane,
+  public page), then schema.org `JobPosting` JSON-LD (most job boards), then the page itself
+  (`h1`/`og:title`, `og:site_name`, the main content). Text the user selected on the page
+  always wins for the description.
+- **Permissions.** Only `activeTab`, `scripting` and `storage` (for the token). There are no host
+  permissions: the API is reached through CORS.
+- **Auth.** Settings → Browser extension creates a personal token (`hle_…`, 256 random bits).
+  It's shown once. Only its SHA-256 is stored (`extension_tokens`), with name, prefix, created
+  and last-used dates. Users can have up to 5 active tokens and revoke any of them.
+- **API.** `POST /api/extension/jobs` with `Authorization: Bearer hle_…`. It refuses origins not
+  in `EXTENSION_ORIGINS` (403), checks the token's shape (401), caps the body (413) and
+  validates the fields with zod (400). Then it calls `extension_save_job`, a service_role-only
+  function (migration `0008_extension.sql`). That function looks up the token's owner, checks
+  the hourly limit (`app_config.extension_hourly_limit`, default 60, giving 429), finds
+  duplicates by normalized link (200 `duplicate` with a link to the existing job), and inserts
+  the job for the owner. No user id ever comes from the request.
+- **Links.** `jobs.url` is stored normalized (`src/lib/jobs/normalize-url.ts`, shared with the
+  extension). LinkedIn search pages become `/jobs/view/<id>/`, tracking parameters are dropped,
+  and a unique index makes "one job per link" race-safe. The job panel shows and edits the
+  link and the location.
+
+### Build and load it in Chrome (unpacked)
+```powershell
+cd extension
+npm.cmd install
+npm.cmd run build:dev     # talks to http://localhost:3000   (npm.cmd run build -> production)
+```
+1. Open `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked**,
+   and pick the `extension\dist` folder.
+2. The ID shown should be `keangmekinmohnkncijadngolelcmkkm`. It's fixed by the public key in
+   `extension/manifest.json`. Put `EXTENSION_ORIGINS=chrome-extension://keangmekinmohnkncijadngolelcmkkm`
+   in `.env.local`, and restart `npm.cmd run dev`.
+3. In Hirelight, open **Settings → Browser extension → Create token** and copy the token.
+4. Pin the extension (puzzle icon → pin), open a LinkedIn job, click the Hirelight icon, paste
+   the token and click **Connect**. Then check the fields and click **Save to tracker**.
+5. After changing extension code, run the build again and click the reload icon on the
+   extension's card in `chrome://extensions`.
+
+`HIRELIGHT_URL=https://… npm.cmd run build` builds against any other server, for example a
+preview deployment. Plain `http` is allowed only for localhost.
+
+**Signing key.** `extension/key.pem` is the extension's private key (git-ignored). Keep a backup.
+It's what keeps the extension ID stable. If it's lost, `npm.cmd run make-key` makes a new one,
+and the ID and `EXTENSION_ORIGINS` change.
+
+**Chrome Web Store (later).** This needs the one-time $5 developer registration, a privacy
+policy page, screenshots and a short reason for each permission:
+- `activeTab` + `scripting`: read the job page you're on when you click.
+- `storage`: keep your token.
+
+Upload a zip of `dist/` built with `npm.cmd run build`. The Web Store doesn't accept a `key`
+field in an uploaded manifest, so remove it from the zipped `manifest.json`. Then check the
+store's extension ID and add `chrome-extension://<store id>` to `EXTENSION_ORIGINS` (keep the
+unpacked ID too, for development).
+
 ### Planned: daily email digest (phase 2, not built)
 Optional and off by default: one digest a day for users who opt in. Not started until there's
 an email provider account.
 - **Provider:** Brevo free plan (300 emails a day). It can send from one verified address
   without a custom domain. Resend (100 a day) is the better choice once Hirelight has its own
   domain: it needs a verified domain, and `*.vercel.app` can't be verified.
-- **Migration `0008`:**
+- **Migration `0009`** (`0008` is the browser extension):
   - `profiles.email_reminders boolean default false`
   - a `reminder_email_log (user_id, sent_on)` table with a unique key, so a retried run can't
     send twice
@@ -93,6 +158,7 @@ Import the GitHub repo (framework: Next.js). Region and function limits come fro
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Production, Preview | public by design; RLS protects the data |
 | `SUPABASE_SERVICE_ROLE_KEY` | Production, Preview | **mark Sensitive** (bypasses RLS) |
 | `ANTHROPIC_API_KEY` | Production, Preview | **mark Sensitive** |
+| `EXTENSION_ORIGINS` | Production, Preview | `chrome-extension://keangmekinmohnkncijadngolelcmkkm` (comma-separate more IDs) |
 | `NEXT_PUBLIC_SITE_URL` | **Production only** | `https://hirelight-lilac.vercel.app`, no trailing slash. Previews then use their own URL |
 
 `NEXT_PUBLIC_*` values are baked in at build time: after adding or changing one, redeploy.
