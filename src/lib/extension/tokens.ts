@@ -11,6 +11,9 @@ export type ExtensionTokenRow = {
 
 export const TOKEN_LIST_COLUMNS = "id, name, prefix, created_at, last_used_at";
 
+/** Same as app_config.extension_max_tokens (default). The database enforces the real limit; this only shapes the page. */
+export const MAX_ACTIVE_TOKENS = 5;
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;

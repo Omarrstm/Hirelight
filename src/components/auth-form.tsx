@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { safeNext, withNext } from "@/lib/auth/next";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [email, setEmail] = useState("");
@@ -14,12 +15,15 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [busy, setBusy] = useState(false);
 
   const router = useRouter();
+  // ?next=/connect-extension?… brings the user back where they started (same-site paths only)
+  const next = safeNext(useSearchParams().get("next"));
   const goToDashboard = () => {
-    router.push("/dashboard");
+    router.push(next ?? "/dashboard");
     router.refresh();
   };
   const isSignup = mode === "signup";
   const siteUrl = () => process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
+  const callbackUrl = () => `${siteUrl()}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}`;
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -34,7 +38,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         password,
         options: {
           data: { full_name: fullName },
-          emailRedirectTo: `${siteUrl()}/auth/callback`,
+          emailRedirectTo: callbackUrl(),
         },
       });
       if (error) setError(error.message);
@@ -52,7 +56,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     setError(null);
     const { error } = await createClient().auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${siteUrl()}/auth/callback` },
+      options: { redirectTo: callbackUrl() },
     });
     if (error) setError(error.message);
   }
@@ -131,7 +135,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
       <p className="mt-5 text-sm text-muted">
         {isSignup ? "Already have an account?" : "New here?"}{" "}
-        <Link href={isSignup ? "/login" : "/signup"} className="font-medium text-accent-text">
+        <Link href={withNext(isSignup ? "/login" : "/signup", next)} className="font-medium text-accent-text">
           {isSignup ? "Log in" : "Sign up"}
         </Link>
       </p>

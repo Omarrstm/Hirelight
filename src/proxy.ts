@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNext } from "@/lib/auth/next";
 
 // Refreshes the Supabase session cookie on every request and guards private routes.
 export async function proxy(request: NextRequest) {
@@ -35,7 +36,9 @@ export async function proxy(request: NextRequest) {
   };
 
   if (!user && path.startsWith("/dashboard")) return redirect("/login");
-  if (user && (path === "/login" || path === "/signup")) return redirect("/dashboard");
+  if (user && (path === "/login" || path === "/signup")) {
+    return redirect(safeNext(request.nextUrl.searchParams.get("next")) ?? "/dashboard");
+  }
 
   return response;
 }
