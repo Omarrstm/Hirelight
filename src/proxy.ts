@@ -40,6 +40,7 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+// /api/extension/* is called by the browser extension with a token and no cookies: no session to refresh.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/((?!api/extension/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };
