@@ -34,6 +34,7 @@ const NAV = [
   { id: "match", label: "Job match", href: "/dashboard/match" },
   { id: "letter", label: "Cover letter", href: "/dashboard/letter" },
   { id: "tracker", label: "Tracker", href: "/dashboard/tracker" },
+  { id: "settings", label: "Settings", href: "/dashboard/settings" },
 ] as const;
 
 export function AppHeader({ active, initial, userId }: { active: (typeof NAV)[number]["id"]; initial: string; userId: string }) {

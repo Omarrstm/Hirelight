@@ -1,15 +1,5 @@
 import "server-only"; // build fails if this is ever imported from client code
-import { createClient } from "@supabase/supabase-js";
-
-// The ONLY place SUPABASE_SERVICE_ROLE_KEY is used. It bypasses RLS, so it must stay
-// inside this module and never be handed a user-controlled query.
-function admin() {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!key) throw new Error("SUPABASE_SERVICE_ROLE_KEY is missing");
-  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
+import { adminClient as admin } from "@/lib/supabase/admin";
 
 export class AiLimitError extends Error {
   constructor() {
