@@ -1,5 +1,6 @@
 import { firstIssue } from "@/lib/jobs/schema";
-import { allowedOrigin, corsHeaders } from "@/lib/extension/cors";
+import { allowedOrigin } from "@/lib/extension/cors";
+import { fail, forbiddenOrigin, INVALID_TOKEN, json, preflight } from "@/lib/extension/respond";
 import { ExtensionJob, MAX_BODY_BYTES } from "@/lib/extension/schema";
 import { saveExtensionJob } from "@/lib/extension/save";
 import { bearerToken, hashToken } from "@/lib/extension/token";
@@ -7,16 +8,6 @@ import { bearerToken, hashToken } from "@/lib/extension/token";
 // "Save to Hirelight": the browser extension posts the job the user is looking at.
 // No cookies or session: the extension sends a personal token (Authorization: Bearer hle_…),
 // and extension_save_job saves the job for that token's owner only. No AI.
-
-type Body = Record<string, unknown>;
-
-function json(origin: string | null, status: number, body: Body): Response {
-  const headers: Record<string, string> = { "Content-Type": "application/json", "Cache-Control": "no-store" };
-  if (origin) Object.assign(headers, corsHeaders(origin));
-  return new Response(JSON.stringify(body), { status, headers });
-}
-
-const fail = (origin: string | null, status: number, error: string, message: string) => json(origin, status, { error, message });
 
 /** The body as text, or null if it is larger than `max` bytes (checked while reading). */
 async function readCapped(request: Request, max: number): Promise<string | null> {
@@ -39,18 +30,14 @@ async function readCapped(request: Request, max: number): Promise<string | null>
   return new TextDecoder().decode(Buffer.concat(chunks));
 }
 
-export async function OPTIONS(request: Request) {
-  const origin = allowedOrigin(request);
-  if (!origin) return new Response(null, { status: 403 });
-  return new Response(null, { status: 204, headers: corsHeaders(origin) });
-}
+export const OPTIONS = preflight;
 
 export async function POST(request: Request) {
   const origin = allowedOrigin(request);
-  if (!origin) return fail(null, 403, "forbidden_origin", "This address only accepts requests from the Hirelight extension.");
+  if (!origin) return forbiddenOrigin();
 
   const token = bearerToken(request.headers.get("authorization"));
-  if (!token) return fail(origin, 401, "invalid_token", "Your extension token isn't valid. Create a new one in Hirelight settings.");
+  if (!token) return fail(origin, 401, "invalid_token", INVALID_TOKEN);
 
   const text = await readCapped(request, MAX_BODY_BYTES);
   if (text === null) return fail(origin, 413, "too_large", "This job post is too long to save.");
@@ -74,7 +61,7 @@ export async function POST(request: Request) {
   const trackerUrl = (jobId: string) => new URL(`/dashboard/tracker?job=${jobId}`, request.url).toString();
   switch (outcome.status) {
     case "invalid_token":
-      return fail(origin, 401, "invalid_token", "Your extension token isn't valid. Create a new one in Hirelight settings.");
+      return fail(origin, 401, "invalid_token", INVALID_TOKEN);
     case "rate_limited":
       return fail(origin, 429, "rate_limited", "You've saved a lot of jobs in the last hour. Try again later.");
     case "duplicate":

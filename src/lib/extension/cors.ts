@@ -12,6 +12,15 @@ export function allowedOrigins(env: string | undefined = process.env.EXTENSION_O
   );
 }
 
+/** The allowed extension IDs ("abcdefghijklmnopabcdefghijklmnop"), from the same setting. */
+export function allowedExtensionIds(env?: string): Set<string> {
+  return new Set([...allowedOrigins(env)].map((o) => o.slice("chrome-extension://".length)));
+}
+
+/** Only our own extensions may receive a token from /connect-extension. */
+export const isAllowedExtensionId = (ext: unknown, env?: string): ext is string =>
+  typeof ext === "string" && /^[a-p]{32}$/.test(ext) && allowedExtensionIds(env).has(ext);
+
 /** The request's Origin if it is allowed, else null. */
 export function allowedOrigin(request: Request, env?: string): string | null {
   const origin = request.headers.get("origin");
@@ -21,7 +30,7 @@ export function allowedOrigin(request: Request, env?: string): string | null {
 export function corsHeaders(origin: string): Record<string, string> {
   return {
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Methods": "POST, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
     "Access-Control-Max-Age": "600",
     Vary: "Origin",

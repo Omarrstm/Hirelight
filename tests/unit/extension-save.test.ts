@@ -22,7 +22,20 @@ vi.mock("@/lib/supabase/admin", () => ({
   }),
 }));
 
-const { saveExtensionJob } = await import("@/lib/extension/save");
+const { saveExtensionJob, revokeTokenByHash } = await import("@/lib/extension/save");
+
+describe("revokeTokenByHash", () => {
+  it("calls only extension_revoke_token with the hash", async () => {
+    state.rpc = [];
+    state.reply = { data: true, error: null };
+    expect(await revokeTokenByHash("b".repeat(64))).toBe(true);
+    expect(state.rpc).toEqual([["extension_revoke_token", { p_token_hash: "b".repeat(64) }]]);
+    state.reply = { data: false, error: null };
+    expect(await revokeTokenByHash("b".repeat(64))).toBe(false);
+    state.reply = { data: null, error: { message: "denied" } };
+    await expect(revokeTokenByHash("b".repeat(64))).rejects.toBeTruthy();
+  });
+});
 
 const HASH = "a".repeat(64);
 const JOB = { title: "Dev", company: null, location: "Remote", url: "https://acme.com/jobs/1", post_text: "x" };
