@@ -24,6 +24,12 @@
 .DS_Store
 *.pem
 
+# browser extension: build output, deps, and the PRIVATE signing key (back it up elsewhere)
+/extension/node_modules
+/extension/dist
+/extension/*.zip
+/extension/key.pem
+
 # debug
 npm-debug.log*
 yarn-debug.log*

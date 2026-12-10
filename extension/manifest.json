@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Save to Hirelight",
+  "short_name": "Hirelight",
+  "version": "0.1.0",
+  "description": "Save the job you're viewing on LinkedIn or any job site to your Hirelight tracker.",
+  "minimum_chrome_version": "116",
+  "action": {
+    "default_title": "Save to Hirelight",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0yWja4MxcwY3pIi/Nf3WRQgG87CEs7hKz0CoONDksulUhGHGDCd+QLeURUzw3M0KtyeAbj9rwUD2RKtvBkTB/SItvY1rqcpl78+uFPT0mCbCoay0gv7b0Ltt/0yugWuTLZso/u9uiVxDQiwJud1bk0TAxZsh+GTFAWl8tMtUZdNfpBykWjz9pjV2C0J8YtZRTWaWpq75OQtNt/xY6dxTGoRG6zyR+YCMPYFigCnhQZNE7r1cJX3+uxgu76hjDDMKlrE/W+kUOh2iY+um2DCUHzZT3xl6g8MA3JplUN+N0I48quDklhzkRxEy6Onx52KiP/cEKfpVet9/bQLiGd+ptwIDAQAB"
+}

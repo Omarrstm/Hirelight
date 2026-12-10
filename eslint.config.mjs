@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The browser extension is its own package (extension/package.json).
+    "extension/**",
   ]),
 ]);
 

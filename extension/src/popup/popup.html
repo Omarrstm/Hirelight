@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Save to Hirelight</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script src="popup.js" defer></script>
+  </head>
+  <body>
+    <header class="top">
+      <svg width="26" height="26" viewBox="0 0 30 30" aria-hidden="true">
+        <circle cx="15" cy="15" r="14" class="logo-bg" />
+        <circle cx="15" cy="15" r="6.5" fill="#FFB547" />
+        <circle cx="15" cy="15" r="10" fill="none" stroke="#FFB547" stroke-opacity="0.35" stroke-width="1.5" />
+      </svg>
+      <span class="brand">Hirelight</span>
+      <button type="button" id="disconnect" class="link small" hidden>Disconnect</button>
+    </header>
+
+    <!-- 1. no token yet -->
+    <section id="view-connect" class="view" hidden>
+      <h1>Connect your account</h1>
+      <p class="muted">
+        Create a token on the Hirelight settings page, then paste it here. It's stored only in this browser and can only add
+        jobs to your tracker.
+      </p>
+      <button type="button" id="open-settings" class="secondary">Open Hirelight settings ↗</button>
+      <form id="connect-form" novalidate>
+        <label for="token">Extension token</label>
+        <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="hle_…" />
+        <p id="connect-error" class="alert" role="alert" hidden></p>
+        <button type="submit" class="primary">Connect</button>
+      </form>
+    </section>
+
+    <!-- 2. the job, editable -->
+    <section id="view-form" class="view" hidden>
+      <p id="loading" class="muted">Reading this page…</p>
+      <form id="job-form" novalidate hidden>
+        <p id="note" class="note" hidden></p>
+        <label for="f-title">Job title</label>
+        <input id="f-title" maxlength="200" required />
+        <label for="f-company">Company <span class="faint">(optional)</span></label>
+        <input id="f-company" maxlength="200" />
+        <label for="f-location">Location <span class="faint">(optional)</span></label>
+        <input id="f-location" maxlength="200" />
+        <label for="f-url">Link</label>
+        <input id="f-url" type="url" maxlength="2048" required />
+        <div class="row">
+          <label for="f-post">Job description</label>
+          <span id="count" class="faint small" aria-live="polite"></span>
+        </div>
+        <textarea id="f-post" maxlength="20000" rows="7"></textarea>
+        <p id="form-error" class="alert" role="alert" hidden></p>
+        <button type="submit" id="save" class="primary">Save to tracker</button>
+      </form>
+    </section>
+
+    <!-- 3. saved / already there -->
+    <section id="view-done" class="view done" hidden>
+      <div id="done-icon" class="badge" aria-hidden="true">✓</div>
+      <h1 id="done-title">Saved to your tracker</h1>
+      <p id="done-text" class="muted">It's in the Saved column.</p>
+      <button type="button" id="open-tracker" class="primary">Open in tracker ↗</button>
+    </section>
+  </body>
+</html>

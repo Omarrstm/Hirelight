@@ -1,0 +1,232 @@
+/* Same tokens as the app (src/app/globals.css). The popup follows the OS theme. */
+:root {
+  --page: #f3f1fa;
+  --surface: #ffffff;
+  --sunken: #faf9fe;
+  --ink: #14122b;
+  --body: #2b2845;
+  --muted: #4b4867;
+  --line: #dcd8ec;
+  --tint: #ece8ff;
+  --tint-fg: #3420b0;
+  --accent: #6a3ff0;
+  --accent-text: #6a3ff0;
+  --deep: #14122b;
+  --faint: #6b6886;
+  --amber-bg: #fff0d6;
+  --amber-fg: #7a4700;
+  --green-bg: #e3f5eb;
+  --green-fg: #1f7a4d;
+  --danger-bg: #fbe9eb;
+  --danger-fg: #a1263a;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0e0c1f;
+    --surface: #1a1733;
+    --sunken: #141129;
+    --ink: #f1eeff;
+    --body: #ddd9f0;
+    --muted: #b5b0d0;
+    --line: #34305a;
+    --tint: #2e2766;
+    --tint-fg: #cbc0ff;
+    --accent-text: #a592ff;
+    --deep: #2a2456;
+    --faint: #9c97b8;
+    --amber-bg: #3d2e12;
+    --amber-fg: #ffcf7a;
+    --green-bg: #123a27;
+    --green-fg: #7fe0ae;
+    --danger-bg: #3a1419;
+    --danger-fg: #ff9aa8;
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  width: 380px;
+  margin: 0;
+  padding: 14px 16px 16px;
+  background: var(--surface);
+  color: var(--body);
+  font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.logo-bg {
+  fill: var(--deep);
+}
+.brand {
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: -0.3px;
+  color: var(--ink);
+}
+#disconnect {
+  margin-left: auto;
+}
+
+h1 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  color: var(--ink);
+}
+p {
+  margin: 0 0 10px;
+}
+.muted {
+  color: var(--muted);
+}
+.faint {
+  color: var(--faint);
+  font-weight: 400;
+}
+.small {
+  font-size: 12px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+}
+label {
+  margin: 10px 0 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+input,
+textarea {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--sunken);
+  color: var(--ink);
+  font: inherit;
+}
+textarea {
+  resize: vertical;
+  line-height: 1.5;
+  font-size: 13px;
+}
+input:focus,
+textarea:focus,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+input[aria-invalid="true"] {
+  border-color: var(--danger-fg);
+}
+
+button {
+  min-height: 40px;
+  border-radius: 11px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.primary {
+  margin-top: 14px;
+  border: 0;
+  background: var(--accent);
+  color: #fff;
+}
+.primary:hover {
+  opacity: 0.9;
+}
+.primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.secondary {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 500;
+}
+.secondary:hover {
+  background: var(--tint);
+}
+.link {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+}
+.link:hover {
+  background: var(--tint);
+}
+
+.alert {
+  margin: 10px 0 0;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+  font-size: 13px;
+}
+.note {
+  margin: 0 0 2px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--tint);
+  color: var(--tint-fg);
+  font-size: 12.5px;
+}
+.note.warn {
+  background: var(--amber-bg);
+  color: var(--amber-fg);
+}
+
+.done {
+  padding: 8px 4px 4px;
+  text-align: center;
+}
+.done .primary {
+  width: 100%;
+}
+.badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: var(--green-bg);
+  color: var(--green-fg);
+  font-size: 22px;
+  font-weight: 700;
+}
+.badge.info {
+  background: var(--tint);
+  color: var(--tint-fg);
+}
