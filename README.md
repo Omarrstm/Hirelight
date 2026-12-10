@@ -69,9 +69,28 @@ and description, shows them for editing, and saves the job to the tracker's **Sa
   always wins for the description.
 - **Permissions.** Only `activeTab`, `scripting` and `storage` (for the token). There are no host
   permissions: the API is reached through CORS.
-- **Auth.** Settings → Browser extension creates a personal token (`hle_…`, 256 random bits).
-  It's shown once. Only its SHA-256 is stored (`extension_tokens`), with name, prefix, created
-  and last-used dates. Users can have up to 5 active tokens and revoke any of them.
+- **Auth.** The extension holds a personal token (`hle_…`, 256 random bits). Only its SHA-256
+  is stored (`extension_tokens`), with name, prefix, source, created and last-used dates. Users
+  can have up to 5 active tokens and revoke any of them in Settings.
+- **One-click connect** (migration `0009_extension_connect.sql`). The handshake is described
+  in `src/lib/extension/connect-protocol.ts`.
+  1. **Connect to Hirelight** in the popup asks the extension's service worker to make a
+     nonce and open `/connect-extension?ext=<id>&nonce=<nonce>`.
+  2. The page requires login (it returns there after login via `?next=`). It only works for
+     extension IDs in `EXTENSION_ORIGINS`, and asks "Allow Save to Hirelight to add jobs to
+     your tracker?"
+  3. **Allow** creates a `connect` token and hands it over with
+     `chrome.runtime.sendMessage`. The extension accepts it only from that page's origin
+     and path, in the tab it opened, with the unexpired nonce, and only once.
+  4. If the extension doesn't accept, the page revokes the token straight away.
+     **Cancel** creates nothing.
+  5. At 5 tokens, the page offers **Replace & connect**, which revokes only the oldest
+     `connect` token and only after that click, or **Manage in Settings**.
+- **The manifest's `externally_connectable`** lists only the connect page on the server the
+  build talks to. A prod build allows only the production URL, a dev build only localhost.
+- **Disconnect** in the popup calls `DELETE /api/extension/token`, which revokes exactly that
+  token (`extension_revoke_token`, service_role only), then forgets the token locally.
+- **Fallback.** Pasting a token from Settings still works, under **Advanced** in the popup.
 - **API.** `POST /api/extension/jobs` with `Authorization: Bearer hle_…`. It refuses origins not
   in `EXTENSION_ORIGINS` (403), checks the token's shape (401), caps the body (413) and
   validates the fields with zod (400). Then it calls `extension_save_job`, a service_role-only
@@ -95,9 +114,9 @@ npm.cmd run build:dev     # talks to http://localhost:3000   (npm.cmd run build 
 2. The ID shown should be `keangmekinmohnkncijadngolelcmkkm`. It's fixed by the public key in
    `extension/manifest.json`. Put `EXTENSION_ORIGINS=chrome-extension://keangmekinmohnkncijadngolelcmkkm`
    in `.env.local`, and restart `npm.cmd run dev`.
-3. In Hirelight, open **Settings → Browser extension → Create token** and copy the token.
-4. Pin the extension (puzzle icon → pin), open a LinkedIn job, click the Hirelight icon, paste
-   the token and click **Connect**. Then check the fields and click **Save to tracker**.
+3. Pin the extension (puzzle icon → pin), click its icon, then click **Connect to Hirelight**.
+   In the tab that opens, log in if asked and click **Allow**.
+4. Open a LinkedIn job, click the Hirelight icon, check the fields and click **Save to tracker**.
 5. After changing extension code, run the build again and click the reload icon on the
    extension's card in `chrome://extensions`.
 
@@ -124,7 +143,7 @@ an email provider account.
 - **Provider:** Brevo free plan (300 emails a day). It can send from one verified address
   without a custom domain. Resend (100 a day) is the better choice once Hirelight has its own
   domain: it needs a verified domain, and `*.vercel.app` can't be verified.
-- **Migration `0009`** (`0008` is the browser extension):
+- **Migration `0010`** (`0008` and `0009` are the browser extension):
   - `profiles.email_reminders boolean default false`
   - a `reminder_email_log (user_id, sent_on)` table with a unique key, so a retried run can't
     send twice
